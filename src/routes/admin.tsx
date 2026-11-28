@@ -38,48 +38,48 @@ const tabs = [
 
 function Admin() {
   return (
-    <main className="min-h-screen bg-sidebar pb-10">
-      <header className="flex items-center justify-between gap-3 border-b border-wine/50 bg-gradient-wine px-5 py-4 pl-14">
+    <main className="min-h-screen bg-background pb-10">
+      <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-primary-dark px-5 py-4 pl-14 text-white shadow-card">
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Área do Lojista</p>
-          <h1 className="truncate text-lg font-extrabold text-foreground">Vizinho Distribuidora</h1>
+          <h1 className="truncate text-lg font-extrabold text-white">Vizinho Distribuidora</h1>
         </div>
-        <Link to="/" className="flex shrink-0 items-center gap-1 rounded-lg bg-foreground/10 px-3 py-2 text-xs font-semibold text-foreground"><ArrowLeft className="size-3.5" /> Loja</Link>
+        <Link to="/" className="flex shrink-0 items-center gap-1 rounded-[8px] bg-white/10 px-3 py-2 text-xs font-semibold text-white"><ArrowLeft className="size-3.5" /> Loja</Link>
       </header>
       <div className="mx-auto max-w-5xl p-5 pl-14 sm:pl-5">
         <div className="grid grid-cols-3 gap-3">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-2xl border border-border bg-card p-3">
+            <div key={s.label} className="rounded-[10px] border border-border bg-card p-3 shadow-card">
               <p className="text-[11px] text-muted-foreground">{s.label}</p>
               <p className="mt-1 truncate text-base font-extrabold text-foreground sm:text-xl">{s.value}</p>
             </div>
           ))}
         </div>
         <Tabs defaultValue="pedidos" className="mt-6">
-          <TabsList className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1">
+          <TabsList className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-auto rounded-[10px] border border-border bg-card p-1 shadow-card">
             {tabs.map(({ v, label, icon: Icon }) => (
-              <TabsTrigger key={v} value={v} className="shrink-0 gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <TabsTrigger key={v} value={v} className="shrink-0 gap-1.5 rounded-[8px] px-3 py-2 text-xs font-bold text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <Icon className="size-4" /> {label}
               </TabsTrigger>
             ))}
           </TabsList>
           <TabsContent value="pedidos" className="mt-4 space-y-2">
             {orders.map((o) => (
-              <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card p-4">
+              <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[10px] border border-border bg-card p-4 shadow-card">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-foreground">{o.id} · {o.client}</p>
                   <p className="text-xs text-muted-foreground">{o.items} itens · {brl(o.total)}</p>
                 </div>
-                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${o.status === "Novo" ? "bg-wine text-wine-foreground" : o.status === "Entregue" ? "bg-muted text-muted-foreground" : "bg-primary/15 text-primary"}`}>{o.status}</span>
+                <span className={`rounded-[6px] px-2.5 py-1 text-[10px] font-bold ${o.status === "Novo" ? "bg-accent-red text-accent-red-foreground" : o.status === "Entregue" ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground"}`}>{o.status}</span>
               </div>
             ))}
           </TabsContent>
-          <TabsContent value="estoque" className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
+          <TabsContent value="estoque" className="mt-4 overflow-hidden rounded-[10px] border border-border bg-card shadow-card">
             {products.map((p, i) => (
               <div key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border p-3 last:border-0">
-                <img src={p.image} alt="" loading="lazy" className="size-10 rounded-lg object-cover" />
+                <img src={p.image} alt="" loading="lazy" className="size-10 rounded-[8px] object-cover" />
                 <div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{p.name}</p><p className="text-xs text-muted-foreground">{p.category}</p></div>
-                <span className={`text-sm font-bold ${(i * 7) % 30 < 8 ? "text-wine" : "text-foreground"}`}>{(i * 7) % 30 + 2} un</span>
+                <span className={`text-sm font-bold ${(i * 7) % 30 < 8 ? "text-accent-red" : "text-foreground"}`}>{(i * 7) % 30 + 2} un</span>
               </div>
             ))}
           </TabsContent>
@@ -87,8 +87,8 @@ function Admin() {
             <p className="mb-3 text-sm text-muted-foreground">Escolha o que aparece em destaque na vitrine.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {combos.map((c) => (
-                <div key={c.id} className="overflow-hidden rounded-2xl border border-dashed border-primary/40 bg-card">
-                  <img src={c.image} alt="" loading="lazy" className="aspect-square w-full object-cover opacity-80" />
+                <div key={c.id} className="overflow-hidden rounded-[10px] border border-dashed border-primary/60 bg-card shadow-card">
+                  <img src={c.image} alt="" loading="lazy" className="aspect-square w-full rounded-t-[10px] object-cover opacity-90" />
                   <p className="truncate p-2 text-xs font-semibold text-foreground">{c.name}</p>
                 </div>
               ))}
@@ -96,7 +96,7 @@ function Admin() {
           </TabsContent>
           <TabsContent value="config" className="mt-4 space-y-2">
             {["Horário de funcionamento", "Área de entrega", "Taxa de entrega", "Formas de pagamento"].map((s) => (
-              <div key={s} className="flex items-center justify-between rounded-2xl border border-border bg-card p-4">
+              <div key={s} className="flex items-center justify-between rounded-[10px] border border-border bg-card p-4 shadow-card">
                 <span className="text-sm font-semibold text-foreground">{s}</span>
                 <TrendingUp className="size-4 text-muted-foreground" />
               </div>

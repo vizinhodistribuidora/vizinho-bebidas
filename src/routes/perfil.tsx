@@ -35,7 +35,7 @@ function Perfil() {
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
       <PageHeader title="Meu Perfil">
         <div className="mt-5 flex items-center gap-4">
-          <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-gold text-2xl font-extrabold text-primary-foreground">JS</div>
+          <div className="flex size-16 shrink-0 items-center justify-center rounded-[10px] bg-primary text-2xl font-extrabold text-primary-foreground shadow-card">JS</div>
           <div className="min-w-0">
             <p className="truncate text-lg font-bold text-foreground">João Silva</p>
             <p className="text-sm text-muted-foreground">Cliente desde 2024 · 37 pedidos</p>
@@ -45,7 +45,7 @@ function Perfil() {
       <div className="space-y-6 p-5">
         <section>
           <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Meus dados</h2>
-          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-card shadow-card">
             {info.map(({ icon: Icon, label, value }) => (
               <button key={label} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left hover:bg-accent">
                 <Icon className="size-5 text-primary" />
@@ -57,7 +57,7 @@ function Perfil() {
         </section>
         <section>
           <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Preferências</h2>
-          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-card shadow-card">
             {prefs.map(({ icon: Icon, label, on }) => (
               <label key={label} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5">
                 <Icon className="size-5 text-primary" />

@@ -28,13 +28,13 @@ function Novidades() {
       <PageHeader title="Novidades" subtitle="Acabou de chegar na geladeira." />
       <div className="space-y-4 p-5">
         {first && (
-          <button onClick={() => setSelected(first)} className="relative block h-64 w-full overflow-hidden rounded-3xl border border-primary/40 text-left">
+          <button onClick={() => setSelected(first)} className="relative block h-64 w-full overflow-hidden rounded-[10px] border border-border text-left shadow-float">
             <img src={first.image} alt={first.name} fetchPriority="high" className="absolute inset-0 size-full object-cover" />
-            <div className="absolute inset-0 bg-linear-to-t from-background via-background/40 to-transparent" />
+            <div className="absolute inset-0 bg-linear-to-t from-primary-dark via-primary-dark/50 to-transparent" />
             <div className="absolute bottom-0 p-5">
-              <span className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold uppercase text-primary-foreground">Lançamento</span>
-              <p className="mt-2 text-xl font-extrabold text-foreground">{first.name}</p>
-              <p className="text-sm text-muted-foreground">{first.description}</p>
+              <span className="rounded-[6px] bg-accent-red px-2.5 py-1 text-[10px] font-bold uppercase text-accent-red-foreground">Lançamento</span>
+              <p className="mt-2 text-xl font-extrabold text-white">{first.name}</p>
+              <p className="text-sm text-white/80">{first.description}</p>
             </div>
           </button>
         )}
