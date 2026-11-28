@@ -5,6 +5,37 @@ import { toast } from "sonner";
 import { isAuthorizedAdmin } from "@/lib/admin-auth";
 import { supabase } from "@/lib/supabase";
 
+function loginErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message === "Supabase não configurado") {
+    return "Login indisponível: configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY neste ambiente.";
+  }
+  if (error instanceof Error && error.message === "not_authorized") {
+    return "Acesso não autorizado. Esta conta não pertence aos lojistas aprovados.";
+  }
+
+  const authError = error as { code?: string; status?: number; name?: string };
+  switch (authError.code) {
+    case "invalid_credentials":
+      return "E-mail ou senha não conferem. Confira se a conta e a senha estão corretas no projeto Supabase configurado.";
+    case "email_not_confirmed":
+      return "Esta conta ainda não foi confirmada no Supabase Auth.";
+    case "user_banned":
+      return "Esta conta está bloqueada no Supabase Auth.";
+    case "over_request_rate_limit":
+    case "too_many_requests":
+      return "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.";
+  }
+  if (authError.name === "AuthRetryableFetchError" || authError.status === 0) {
+    return "Não foi possível conectar ao Supabase. Confira a URL do projeto, a chave pública e a conexão deste ambiente.";
+  }
+  if (authError.status && authError.status >= 500) {
+    return "O serviço de autenticação do Supabase está indisponível no momento. Tente novamente em instantes.";
+  }
+  return authError.code
+    ? `Falha no login (código ${authError.code}). Confira se este ambiente aponta para o projeto Supabase esperado.`
+    : "Não foi possível entrar. Confira a configuração do Supabase e tente novamente.";
+}
+
 export function useAdminSession() {
   const queryClient = useQueryClient();
   const sessionQuery = useQuery({
@@ -45,9 +76,7 @@ export function useAdminSession() {
       return data.session;
     },
     onSuccess: (session) => queryClient.setQueryData(["admin-session"], session),
-    onError: (error) => toast.error(error.message === "not_authorized"
-      ? "Acesso não autorizado. Esta conta não pertence aos lojistas aprovados."
-      : "Não foi possível entrar. Confira o e-mail e a senha e tente novamente."),
+    onError: (error) => toast.error(loginErrorMessage(error)),
   });
 
   const logout = useMutation({
