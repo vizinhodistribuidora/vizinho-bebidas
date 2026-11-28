@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { emailForAdminAlias } from "@/lib/admin-auth";
+import { authorizedAdminIds, isAuthorizedAdmin } from "@/lib/admin-auth";
 
-describe("emailForAdminAlias", () => {
-  it("accepts the two approved aliases regardless of case and whitespace", () => {
-    expect(emailForAdminAlias(" @Ygor ")).toBe("ygor@vizinho.local");
-    expect(emailForAdminAlias("@yuri")).toBe("yuri@vizinho.local");
-  });
-
-  it("rejects arbitrary aliases and email-like input", () => {
-    expect(emailForAdminAlias("admin")).toBeNull();
-    expect(emailForAdminAlias("someone@example.com")).toBeNull();
+describe("isAuthorizedAdmin", () => {
+  it("authorizes only the two approved Supabase user IDs", () => {
+    expect(authorizedAdminIds).toEqual([
+      "622d44a0-701b-4918-9e89-8b682b25ce9d",
+      "9d468f20-bf5e-4d3c-9dd9-04ba399d1641",
+    ]);
+    expect(isAuthorizedAdmin("622d44a0-701b-4918-9e89-8b682b25ce9d")).toBe(true);
+    expect(isAuthorizedAdmin("9d468f20-bf5e-4d3c-9dd9-04ba399d1641")).toBe(true);
+    expect(isAuthorizedAdmin("00000000-0000-0000-0000-000000000000")).toBe(false);
+    expect(isAuthorizedAdmin(undefined)).toBe(false);
   });
 });

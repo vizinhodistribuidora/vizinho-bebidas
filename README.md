@@ -17,7 +17,7 @@ Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no ambiente de desenvol
 
 Aplique `supabase/migrations/20261128000000_admin_products_inventory.sql` antes de acessar Estoque. A migration cria `categories`, `products`, os seeds iniciais, RLS e o bucket público `product-images`. As policies de escrita usam uma allow-list inicialmente vazia, portanto negam gravações até a configuração dos dois usuários aprovados.
 
-No Supabase Auth, provisionar `ygor@vizinho.local` e `yuri@vizinho.local`, confirmando primeiro os e-mails de mapeamento. Senhas compartilhadas previamente devem ser consideradas expostas e rotacionadas; configure novas senhas pelo painel Supabase, nunca no código. Depois, obtenha os UUIDs de `auth.users` e atualize os arrays vazios `ARRAY[]::uuid[]` das policies `categories_admin_write`, `products_admin_write` e policies do bucket `product-images` com os UUIDs autorizados.
+No Supabase Auth, provisionar os e-mails `yurimuller2015@gmail.com` e `ygorbrito010@gmail.com` com senhas seguras configuradas pelo painel (nunca no código). A migration `20261129000000_authorize_admin_users_and_secure_seller_area.sql` autoriza exclusivamente os UUIDs de Yuri (`622d44a0-701b-4918-9e89-8b682b25ce9d`) e Ygor (`9d468f20-bf5e-4d3c-9dd9-04ba399d1641`) nas policies de `categories`, `products`, `orders`, `order_items` e no bucket `product-images`. A rota `/admin` também valida o UUID da sessão antes de renderizar qualquer conteúdo interno.
 
 Se as variáveis não estiverem definidas, o formulário de acesso ao Estoque informa a configuração necessária. Erros de schema indicam que a migration ainda precisa ser aplicada. Pedidos e Curadoria Visual permanecem com os dados demonstrativos existentes.
 

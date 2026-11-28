@@ -57,6 +57,6 @@ Este documento é a referência para criar e atualizar componentes visuais do ap
 
 O painel `/admin` usa `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (publishable/anon apenas) configuradas no ambiente local e de deploy. O cliente browser nunca recebe uma service-role key. Aplique `supabase/migrations/20261128000000_admin_products_inventory.sql` no projeto Supabase antes de usar o estoque.
 
-Provisionar no Supabase Auth duas contas com e-mails `ygor@vizinho.local` e `yuri@vizinho.local`, após confirmar que os identificadores fictícios são aceitos e rotacionar as senhas compartilhadas anteriormente. Senhas novas devem ser criadas no painel, nunca no repositório. Obtenha os UUIDs das contas no painel Auth e substitua os arrays vazios de UUID em `categories_admin_write`, `products_admin_write` e policies de `storage.objects` na migration/policies do projeto. Enquanto os UUIDs não forem configurados, as políticas negam todas as gravações.
+Provisionar no Supabase Auth `yurimuller2015@gmail.com` e `ygorbrito010@gmail.com` com senhas seguras definidas no painel, nunca no repositório. As policies autorizam somente Yuri (`622d44a0-701b-4918-9e89-8b682b25ce9d`) e Ygor (`9d468f20-bf5e-4d3c-9dd9-04ba399d1641`). A rota `/admin` exige um desses UUIDs antes de renderizar qualquer conteúdo interno.
 
 O bucket público `product-images` permite leitura pública; upload e remoção ficam sujeitos às policies RLS de Storage. O formulário aceita um arquivo de até 5 MB em JPG, PNG ou WebP, envia primeiro e só remove a imagem anterior depois de salvar o produto.

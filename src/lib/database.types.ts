@@ -27,21 +27,18 @@ export type Product = {
   updated_at: string;
 };
 
+type TableShape<Row> = {
+  Row: Row;
+  Insert: Partial<Row>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
 export type Database = {
   public: {
     Tables: {
-      categories: {
-        Row: Category;
-        Insert: Omit<Category, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<Category, "id" | "created_at">>;
-        Relationships: [];
-      };
-      products: {
-        Row: Product;
-        Insert: Omit<Product, "id" | "created_at" | "updated_at"> & { id?: string; created_at?: string; updated_at?: string };
-        Update: Partial<Omit<Product, "id" | "created_at" | "updated_at">>;
-        Relationships: [];
-      };
+      categories: TableShape<Category>;
+      products: TableShape<Product>;
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

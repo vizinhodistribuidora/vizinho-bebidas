@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.orders, public.order_items TO authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.orders, public.order_items TO service_role;

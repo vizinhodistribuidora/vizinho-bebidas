@@ -43,7 +43,16 @@ const tabs = [
 
 function Admin() {
   const [activeTab, setActiveTab] = useState("pedidos");
-  const { session, isLoading, logout } = useAdminSession();
+  const { session, isAuthorized, isLoading, logout } = useAdminSession();
+
+  if (isLoading) {
+    return <main className="flex min-h-screen items-center justify-center bg-background p-5"><p className="text-sm text-muted-foreground">Verificando acesso…</p></main>;
+  }
+  if (session && !isAuthorized) {
+    return <main className="flex min-h-screen items-center justify-center bg-background p-5"><section className="w-full max-w-md space-y-4 rounded-[10px] border border-border bg-card p-6 text-center shadow-float"><h1 className="text-lg font-extrabold text-foreground">Acesso não autorizado</h1><p className="text-sm text-muted-foreground">Esta conta não pertence aos lojistas aprovados.</p><Button onClick={() => logout.mutate()} disabled={logout.isPending}>{logout.isPending ? "Saindo…" : "Sair"}</Button></section></main>;
+  }
+  if (!isAuthorized) return <AdminLogin />;
+
   return (
     <main className="min-h-screen bg-background pb-10">
       <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-primary-dark px-5 py-4 pl-14 text-white shadow-card">
@@ -51,7 +60,7 @@ function Admin() {
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Área do Lojista</p>
           <h1 className="truncate text-lg font-extrabold text-white">Vizinho Distribuidora</h1>
         </div>
-        <div className="flex items-center gap-2">{session && <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20" onClick={() => logout.mutate()}><LogOut className="size-3.5" /> Sair</Button>}<Link to="/" className="flex shrink-0 items-center gap-1 rounded-[8px] bg-white/10 px-3 py-2 text-xs font-semibold text-white"><ArrowLeft className="size-3.5" /> Loja</Link></div>
+        <div className="flex items-center gap-2"><Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20" onClick={() => logout.mutate()} disabled={logout.isPending}><LogOut className="size-3.5" /> {logout.isPending ? "Saindo…" : "Sair"}</Button><Link to="/" className="flex shrink-0 items-center gap-1 rounded-[8px] bg-white/10 px-3 py-2 text-xs font-semibold text-white"><ArrowLeft className="size-3.5" /> Loja</Link></div>
       </header>
       <div className="mx-auto max-w-5xl p-5 pl-14 sm:pl-5">
         <div className="grid grid-cols-3 gap-3">
@@ -81,7 +90,7 @@ function Admin() {
               </div>
             ))}
           </TabsContent>
-          <TabsContent value="estoque" className="mt-4">{isLoading ? <p className="rounded-[10px] border border-border bg-card p-5 text-sm text-muted-foreground">Verificando sessão…</p> : session ? <InventoryList /> : <AdminLogin />}</TabsContent>
+          <TabsContent value="estoque" className="mt-4"><InventoryList /></TabsContent>
           <TabsContent value="curadoria" className="mt-4">
             <p className="mb-3 text-sm text-muted-foreground">Escolha o que aparece em destaque na vitrine.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -101,6 +110,7 @@ function Admin() {
             ))}
           </TabsContent>
         </Tabs>
+        {session && <span className="sr-only">Sessão de {session.user.email}</span>}
       </div>
     </main>
   );
