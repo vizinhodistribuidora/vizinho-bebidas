@@ -47,6 +47,7 @@ export function useAdminSession() {
       queryClient.setQueryData(["admin-session"], null);
       toast.success("Sessão encerrada.");
     },
+    onError: () => toast.error("Não foi possível encerrar a sessão."),
   });
 
   return { session: sessionQuery.data ?? null, isLoading: sessionQuery.isLoading, login, logout };

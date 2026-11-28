@@ -17,6 +17,9 @@ export const productSchema = z.object({
   deposit_price: z.union([z.literal(""), nonNegative]).optional(),
   is_active: z.boolean(),
 }).superRefine((value, context) => {
+  for (const field of ["stock_general", "stock_cold", "low_stock_alert"] as const) {
+    if (!Number.isInteger(value[field])) context.addIssue({ code: "custom", path: [field], message: "Informe uma quantidade inteira." });
+  }
   const promo = value.promo_price === "" ? undefined : value.promo_price;
   if (typeof promo === "number" && promo > value.price) {
     context.addIssue({ code: "custom", path: ["promo_price"], message: "O preço promocional não pode superar o preço normal." });

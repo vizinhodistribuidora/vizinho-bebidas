@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { CartProvider } from "@/components/app/cart-context";
 import { SideNav } from "@/components/app/side-nav";
 import { CartBar } from "@/components/app/cart-bar";
+import { Toaster } from "@/components/ui/sonner";
 import { reportAppError } from "../lib/error-reporting";
 
 function NotFoundComponent() {
@@ -23,17 +24,8 @@ function NotFoundComponent() {
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-[8px] bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
+        <p className="mt-2 text-sm text-muted-foreground">The page you're looking for doesn't exist or has been moved.</p>
+        <div className="mt-6"><Link to="/" className="inline-flex items-center justify-center rounded-[8px] bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90">Go home</Link></div>
       </div>
     </div>
   );
@@ -42,73 +34,33 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportAppError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
-
+  useEffect(() => { reportAppError(error, { boundary: "tanstack_root_error_component" }); }, [error]);
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-[8px] bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-[8px] border border-input bg-background px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4"><div className="max-w-md text-center">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground">This page didn't load</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Something went wrong on our end. You can try refreshing or head back home.</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2"><button onClick={() => { router.invalidate(); reset(); }} className="inline-flex items-center justify-center rounded-[8px] bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90">Try again</button><a href="/" className="inline-flex items-center justify-center rounded-[8px] border border-input bg-background px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-accent">Go home</a></div>
+    </div></div>
   );
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Vizinho Distribuidora — Delivery de bebidas" },
-      {
-        name: "description",
-        content: "Cerveja gelada, energéticos, destilados e conveniência na sua porta.",
-      },
+      { name: "description", content: "Cerveja gelada, energéticos, destilados e conveniência na sua porta." },
       { property: "og:title", content: "Vizinho Distribuidora — Delivery de bebidas" },
-      {
-        property: "og:description",
-        content: "Cerveja gelada, energéticos, destilados e conveniência na sua porta.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:image", content: "/vizinho-logo.jpg" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#F6F5F2" },
+      { property: "og:description", content: "Cerveja gelada, energéticos, destilados e conveniência na sua porta." },
+      { property: "og:type", content: "website" }, { property: "og:image", content: "/vizinho-logo.jpg" },
+      { name: "twitter:card", content: "summary_large_image" }, { name: "theme-color", content: "#F6F5F2" },
     ],
     links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "stylesheet", href: appCss }, { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
-      },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "icon", href: "/icon-512.svg", type: "image/svg+xml", sizes: "512x512" },
-      { rel: "icon", href: "/icon-1024.svg", type: "image/svg+xml", sizes: "1024x1024" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" },
+      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" }, { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/icon-512.svg", type: "image/svg+xml", sizes: "512x512" }, { rel: "icon", href: "/icon-1024.svg", type: "image/svg+xml", sizes: "1024x1024" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.svg", type: "image/svg+xml" },
     ],
   }),
@@ -119,30 +71,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  return (
-    <html lang="pt-BR">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  );
+  return <html lang="pt-BR"><head><HeadContent /></head><body>{children}<Scripts /></body></html>;
 }
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const isAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      <CartProvider>
-        <SideNav />
-        <Outlet />
-        {!isAdmin && <CartBar />}
-      </CartProvider>
-    </QueryClientProvider>
-  );
+  return <QueryClientProvider client={queryClient}><CartProvider><SideNav /><Outlet />{!isAdmin && <CartBar />}<Toaster /></CartProvider></QueryClientProvider>;
 }

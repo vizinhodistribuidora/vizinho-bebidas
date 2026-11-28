@@ -65,6 +65,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
       return;
     }
     setFile(selected);
+    setPreview("");
     form.setValue("image_url", "");
   };
   const submit = form.handleSubmit(async (values) => {

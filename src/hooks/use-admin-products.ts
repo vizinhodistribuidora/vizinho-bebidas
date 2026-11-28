@@ -59,7 +59,7 @@ export function useInventory() {
         if (uploadedPath) await supabase.storage.from("product-images").remove([uploadedPath]);
         throw result.error;
       }
-      const previousImage = id ? queryClient.getQueryData<Product[]>(["admin-products"])?.find((product) => product.id === id)?.image_url : null;
+      const previousImage = oldProduct?.image_url ?? null;
       if (file && previousImage) {
         const oldPath = previousImage.split("/product-images/")[1];
         if (oldPath) await supabase.storage.from("product-images").remove([decodeURIComponent(oldPath)]);
