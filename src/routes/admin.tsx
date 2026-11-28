@@ -1,7 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Package, ClipboardList, Palette, Settings, TrendingUp } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Package, ClipboardList, Palette, Settings, TrendingUp, LogOut } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { products, combos, brl } from "@/data/mock";
+import { AdminLogin } from "@/components/app/admin-login";
+import { InventoryList } from "@/components/app/inventory-list";
+import { useAdminSession } from "@/hooks/use-admin-session";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -37,6 +42,8 @@ const tabs = [
 ];
 
 function Admin() {
+  const [activeTab, setActiveTab] = useState("pedidos");
+  const { session, isLoading, logout } = useAdminSession();
   return (
     <main className="min-h-screen bg-background pb-10">
       <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-primary-dark px-5 py-4 pl-14 text-white shadow-card">
@@ -44,7 +51,7 @@ function Admin() {
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Área do Lojista</p>
           <h1 className="truncate text-lg font-extrabold text-white">Vizinho Distribuidora</h1>
         </div>
-        <Link to="/" className="flex shrink-0 items-center gap-1 rounded-[8px] bg-white/10 px-3 py-2 text-xs font-semibold text-white"><ArrowLeft className="size-3.5" /> Loja</Link>
+        <div className="flex items-center gap-2">{session && <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20" onClick={() => logout.mutate()}><LogOut className="size-3.5" /> Sair</Button>}<Link to="/" className="flex shrink-0 items-center gap-1 rounded-[8px] bg-white/10 px-3 py-2 text-xs font-semibold text-white"><ArrowLeft className="size-3.5" /> Loja</Link></div>
       </header>
       <div className="mx-auto max-w-5xl p-5 pl-14 sm:pl-5">
         <div className="grid grid-cols-3 gap-3">
@@ -55,7 +62,7 @@ function Admin() {
             </div>
           ))}
         </div>
-        <Tabs defaultValue="pedidos" className="mt-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
           <TabsList className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-auto rounded-[10px] border border-border bg-card p-1 shadow-card">
             {tabs.map(({ v, label, icon: Icon }) => (
               <TabsTrigger key={v} value={v} className="shrink-0 gap-1.5 rounded-[8px] px-3 py-2 text-xs font-bold text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
@@ -74,15 +81,7 @@ function Admin() {
               </div>
             ))}
           </TabsContent>
-          <TabsContent value="estoque" className="mt-4 overflow-hidden rounded-[10px] border border-border bg-card shadow-card">
-            {products.map((p, i) => (
-              <div key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border p-3 last:border-0">
-                <img src={p.image} alt="" loading="lazy" className="size-10 rounded-[8px] object-cover" />
-                <div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{p.name}</p><p className="text-xs text-muted-foreground">{p.category}</p></div>
-                <span className={`text-sm font-bold ${(i * 7) % 30 < 8 ? "text-accent-red" : "text-foreground"}`}>{(i * 7) % 30 + 2} un</span>
-              </div>
-            ))}
-          </TabsContent>
+          <TabsContent value="estoque" className="mt-4">{isLoading ? <p className="rounded-[10px] border border-border bg-card p-5 text-sm text-muted-foreground">Verificando sessão…</p> : session ? <InventoryList /> : <AdminLogin />}</TabsContent>
           <TabsContent value="curadoria" className="mt-4">
             <p className="mb-3 text-sm text-muted-foreground">Escolha o que aparece em destaque na vitrine.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -97,8 +96,7 @@ function Admin() {
           <TabsContent value="config" className="mt-4 space-y-2">
             {["Horário de funcionamento", "Área de entrega", "Taxa de entrega", "Formas de pagamento"].map((s) => (
               <div key={s} className="flex items-center justify-between rounded-[10px] border border-border bg-card p-4 shadow-card">
-                <span className="text-sm font-semibold text-foreground">{s}</span>
-                <TrendingUp className="size-4 text-muted-foreground" />
+                <span className="text-sm font-semibold text-foreground">{s}</span><TrendingUp className="size-4 text-muted-foreground" />
               </div>
             ))}
           </TabsContent>

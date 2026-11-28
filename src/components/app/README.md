@@ -42,7 +42,6 @@ Este documento é a referência para criar e atualizar componentes visuais do ap
 - Cards de categoria: ícone centralizado, rótulo curto e estado ativo em Dourado; mantenha a navegação de categorias sincronizada com o scroll da vitrine.
 - Cards de produto: selo de status, favorito acionável, imagem destacada, preço e CTA de adição direta.
 - Modal de produto: imagem ampla com ações flutuantes, opções, adicionais com toggle e barra inferior fixa de quantidade/subtotal.
-- Pílula lateral: fixa à esquerda perto de 20vh, grafite, ícone e borda dourados, `rounded-r-[10px]` e `shadow-float`.
 - Drawers e modais: superfície clara, borda sutil, raio de 10px e `shadow-float`; preservar foco acessível, fechamento e contraste.
 - Carrinho fixo: superfície clara quase opaca, `rounded-[10px]`, `shadow-float`; mantenha badge de contagem compacto e o total legível.
 - Painel `/admin`: mesma identidade clara das demais páginas; cards de métrica com `shadow-card`, controles com cantos de 8–10px e CTA dourado.
@@ -53,3 +52,11 @@ Este documento é a referência para criar e atualizar componentes visuais do ap
 - Preserve alvos de toque confortáveis, estados hover/focus/pressed, rótulos acessíveis e contraste de texto.
 - Não use cor como único indicador de estado; combine com texto, ícone ou forma.
 - Mantenha rotas, comportamento existente e dados mock ao atualizar o visual.
+
+## Estoque administrativo com Supabase
+
+O painel `/admin` usa `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (publishable/anon apenas) configuradas no ambiente local e de deploy. O cliente browser nunca recebe uma service-role key. Aplique `supabase/migrations/20261128000000_admin_products_inventory.sql` no projeto Supabase antes de usar o estoque.
+
+Provisionar no Supabase Auth duas contas com e-mails `ygor@vizinho.local` e `yuri@vizinho.local`, após confirmar que os identificadores fictícios são aceitos e rotacionar as senhas compartilhadas anteriormente. Senhas novas devem ser criadas no painel, nunca no repositório. Obtenha os UUIDs das contas no painel Auth e substitua os arrays vazios de UUID em `categories_admin_write`, `products_admin_write` e policies de `storage.objects` na migration/policies do projeto. Enquanto os UUIDs não forem configurados, as políticas negam todas as gravações.
+
+O bucket público `product-images` permite leitura pública; upload e remoção ficam sujeitos às policies RLS de Storage. O formulário aceita um arquivo de até 5 MB em JPG, PNG ou WebP, envia primeiro e só remove a imagem anterior depois de salvar o produto.
