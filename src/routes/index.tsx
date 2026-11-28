@@ -7,6 +7,7 @@ import { ComboCard } from "@/components/app/combo-card";
 import { Logo } from "@/components/app/logo";
 import { ProductImage } from "@/components/app/product-image";
 import { useCategories, useActiveProducts, type Category, type Product } from "@/hooks/use-public-products";
+import { usePublicCombos } from "@/hooks/use-public-combos";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/")({
@@ -39,13 +40,6 @@ const categoryIcons: Record<string, typeof Beer> = {
   Cigarro: ShoppingBasket,
 };
 
-const combos = [
-  { id: "c1", name: "Combo Resenha", items: "12 long necks + gelo 5kg + chips", price: 99.9, oldPrice: 119.9, image: "/assets/beer.jpg", tag: "Mais pedido" },
-  { id: "c2", name: "Combo Balada", items: "Gin 750ml + 4 energéticos + gelo", price: 169.9, oldPrice: 199.9, image: "/assets/spirit.jpg", tag: "Premium" },
-  { id: "c3", name: "Combo Virada", items: "Whisky 1L + 6 energéticos + gelo", price: 239.9, oldPrice: 279.9, image: "/assets/energy.jpg", tag: "Especial" },
-  { id: "c4", name: "Combo Futebol", items: "Engradado 600ml + 2 chips", price: 129.9, oldPrice: 149.9, image: "/assets/snack.jpg" },
-];
-
 function Index() {
   const [selected, setSelected] = useState<Product | null>(null);
   const [active, setActive] = useState<string>("");
@@ -55,7 +49,10 @@ function Index() {
 
   const { data: categories, isLoading: categoriesLoading } = useCategories();
   const { data: products, isLoading: productsLoading } = useActiveProducts();
+  const { data: combos, isLoading: combosLoading } = usePublicCombos();
   const loading = categoriesLoading || productsLoading;
+
+  const heroCombos = (combos ?? []).filter((c) => c.show_in_hero);
 
   useEffect(() => {
     const obs = new IntersectionObserver(
@@ -199,17 +196,17 @@ function Index() {
           </section>
 
           <section className="mt-7">
-            <div className="flex items-end justify-between px-5">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Para aproveitar mais</p>
-                <h2 className="mt-1 text-lg font-extrabold text-foreground">Combos prontos</h2>
-              </div>
-              <span className="pb-0.5 text-xs font-semibold text-muted-foreground">Deslize para ver</span>
-            </div>
-            <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2">
-              {combos.map((c) => <ComboCard key={c.id} combo={c} className="w-[min(88vw,380px)] shrink-0 snap-start shadow-float" />)}
-            </div>
-          </section>
+                      <div className="flex items-end justify-between px-5">
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Para aproveitar mais</p>
+                          <h2 className="mt-1 text-lg font-extrabold text-foreground">Combos prontos</h2>
+                        </div>
+                        <span className="pb-0.5 text-xs font-semibold text-muted-foreground">Deslize para ver</span>
+                      </div>
+                      <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2">
+                        {heroCombos?.map((c) => <ComboCard key={c.id} combo={c} className="w-[min(88vw,380px)] shrink-0 snap-start shadow-float" />)}
+                      </div>
+                    </section>
         </>
       )}
 

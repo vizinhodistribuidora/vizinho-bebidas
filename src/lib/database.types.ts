@@ -30,6 +30,59 @@ export type Product = {
   updated_at: string;
 };
 
+export type ComboTemperature = "cold" | "ambient" | "none";
+
+export type Combo = {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  combo_price: number;
+  original_price: number | null;
+  show_in_hero: boolean;
+  show_in_perfect_combos: boolean;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ComboItem = {
+  id: string;
+  combo_id: string;
+  product_id: string;
+  quantity: number;
+  temperature: ComboTemperature;
+};
+
+export type ComboWithItems = Combo & { combo_items: ComboItem[] };
+
+export type OrderChannel = "app" | "physical_store";
+
+export type Order = {
+  id: string;
+  user_id: string | null;
+  status: string;
+  total: number;
+  channel: OrderChannel;
+  delivery_fee: number;
+  payment_method: string | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+  order_items?: OrderItem[];
+};
+
+export type OrderItem = {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  product_name: string;
+  quantity: number;
+  unit_price: number;
+  created_at: string;
+};
+
 type TableShape<Row> = {
   Row: Row;
   Insert: Partial<Row>;
@@ -42,9 +95,24 @@ export type Database = {
     Tables: {
       categories: TableShape<Category>;
       products: TableShape<Product>;
+      combos: TableShape<Combo>;
+      combo_items: TableShape<ComboItem>;
+      orders: TableShape<Order>;
+      order_items: TableShape<OrderItem>;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      register_physical_sale: {
+        Args: {
+          p_items: { product_id: string; quantity: number; temperature: "cold" | "ambient" | "none"; unit_price: number }[];
+          p_discount: number;
+          p_payment_method: "pix" | "dinheiro" | "cartao";
+          p_note: string | null;
+        };
+        Returns: string;
+        Export: false;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

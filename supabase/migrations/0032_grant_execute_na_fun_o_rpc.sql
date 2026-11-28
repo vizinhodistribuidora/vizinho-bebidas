@@ -1,0 +1,1 @@
+grant execute on function public.register_physical_sale(jsonb, numeric, text, text) to authenticated;
