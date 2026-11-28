@@ -1,6 +1,6 @@
 import { ShoppingBag, ChevronRight } from "lucide-react";
 import { useCart } from "./cart-context";
-import { brl } from "@/data/mock";
+import { brl } from "@/lib/format";
 
 export function CartBar() {
   const { count, total } = useCart();

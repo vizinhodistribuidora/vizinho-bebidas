@@ -1,31 +1,30 @@
 import { z } from "zod";
 
-const nonNegative = z.coerce.number().finite().min(0, "Informe um valor igual ou maior que zero.");
+const optionalNonNegative = z.union([z.literal(""), z.coerce.number().finite().min(0, "Informe um valor igual ou maior que zero.")]).optional().nullable();
+const optionalNonNegativeInt = z.union([z.literal(""), z.coerce.number().finite().min(0, "Informe uma quantidade inteira igual ou maior que zero.").int()]).optional().nullable();
 
 export const productSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome do produto."),
   category_id: z.string().uuid("Selecione uma categoria."),
-  description: z.string(),
-  price: nonNegative,
-  promo_price: z.union([z.literal(""), nonNegative]).optional(),
-  image_url: z.string(),
+  description: z.string().optional().nullable(),
+  price: z.coerce.number().finite().min(0, "Informe um valor igual ou maior que zero."),
+  promo_price: optionalNonNegative,
+  image_url: z.string().optional().nullable(),
+  volume_label: z.string().optional().nullable(),
   temperature_mode: z.enum(["dual", "always_cold", "none"]),
-  stock_general: nonNegative,
-  stock_cold: nonNegative,
-  low_stock_alert: nonNegative,
+  stock_cold: optionalNonNegativeInt,
+  stock_ambient: optionalNonNegativeInt,
+  low_stock_alert: optionalNonNegativeInt,
   is_returnable: z.boolean(),
-  deposit_price: z.union([z.literal(""), nonNegative]).optional(),
+  bottle_deposit_price: optionalNonNegative,
   is_active: z.boolean(),
 }).superRefine((value, context) => {
-  for (const field of ["stock_general", "stock_cold", "low_stock_alert"] as const) {
-    if (!Number.isInteger(value[field])) context.addIssue({ code: "custom", path: [field], message: "Informe uma quantidade inteira." });
-  }
-  const promo = value.promo_price === "" ? undefined : value.promo_price;
+  const promo = value.promo_price === "" || value.promo_price === undefined ? undefined : value.promo_price;
   if (typeof promo === "number" && promo > value.price) {
     context.addIssue({ code: "custom", path: ["promo_price"], message: "O preço promocional não pode superar o preço normal." });
   }
-  if (value.is_returnable && (value.deposit_price === "" || value.deposit_price === undefined)) {
-    context.addIssue({ code: "custom", path: ["deposit_price"], message: "Informe o valor do casco retornável." });
+  if (value.is_returnable && (value.bottle_deposit_price === "" || value.bottle_deposit_price === undefined || value.bottle_deposit_price === null)) {
+    context.addIssue({ code: "custom", path: ["bottle_deposit_price"], message: "Informe o valor do casco retornável." });
   }
 });
 

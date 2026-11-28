@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, Beer, ChevronRight, MapPin, Search, Flame, Sparkles, Wine, Zap, ShoppingBasket } from "lucide-react";
-import { categories, combos, products, weeklyPromos, brl, type Category, type Product } from "@/data/mock";
 import { ProductCard } from "@/components/app/product-card";
 import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
 import { Logo } from "@/components/app/logo";
+import { ProductImage } from "@/components/app/product-image";
+import { useCategories, useActiveProducts, type Category, type Product } from "@/hooks/use-public-products";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,18 +24,42 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const categoryIcons = { Cervejas: Beer, Energéticos: Zap, Destilados: Wine, Conveniência: ShoppingBasket };
+const categoryIcons: Record<string, typeof Beer> = {
+  "Cerveja Latão": Beer,
+  "Cerveja Garrafa": Beer,
+  Refrigerante: Beer,
+  Energético: Zap,
+  "Gelo e Carvão": ShoppingBasket,
+  Whisky: Wine,
+  Gin: Wine,
+  Vodka: Wine,
+  Licor: Wine,
+  Vinho: Wine,
+  Cachaça: Wine,
+  Cigarro: ShoppingBasket,
+};
+
+const combos = [
+  { id: "c1", name: "Combo Resenha", items: "12 long necks + gelo 5kg + chips", price: 99.9, oldPrice: 119.9, image: "/assets/beer.jpg", tag: "Mais pedido" },
+  { id: "c2", name: "Combo Balada", items: "Gin 750ml + 4 energéticos + gelo", price: 169.9, oldPrice: 199.9, image: "/assets/spirit.jpg", tag: "Premium" },
+  { id: "c3", name: "Combo Virada", items: "Whisky 1L + 6 energéticos + gelo", price: 239.9, oldPrice: 279.9, image: "/assets/energy.jpg", tag: "Especial" },
+  { id: "c4", name: "Combo Futebol", items: "Engradado 600ml + 2 chips", price: 129.9, oldPrice: 149.9, image: "/assets/snack.jpg" },
+];
 
 function Index() {
   const [selected, setSelected] = useState<Product | null>(null);
-  const [active, setActive] = useState<Category>("Cervejas");
+  const [active, setActive] = useState<string>("");
   const [query, setQuery] = useState("");
   const [sortPrice, setSortPrice] = useState(false);
-  const refs = useRef<Partial<Record<Category, HTMLElement | null>>>({});
+  const refs = useRef<Partial<Record<string, HTMLElement | null>>>({});
+
+  const { data: categories, isLoading: categoriesLoading } = useCategories();
+  const { data: products, isLoading: productsLoading } = useActiveProducts();
+  const loading = categoriesLoading || productsLoading;
 
   useEffect(() => {
     const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.getAttribute("data-cat") as Category)),
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.getAttribute("data-cat") as string)),
       { rootMargin: "-30% 0px -60% 0px" },
     );
     Object.values(refs.current).forEach((el) => el && obs.observe(el));
@@ -41,11 +67,19 @@ function Index() {
   }, []);
 
   const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
+
   const visibleProducts = (category: Category) => {
-    const matching = products.filter((p) => p.category === category && (!normalizedQuery || `${p.name} ${p.description} ${p.tags.join(" ")}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery)));
+    const matching = (products ?? []).filter(
+      (p) =>
+        p.category_id === category.id &&
+        (!normalizedQuery || `${p.name} ${p.description ?? ""} ${p.volume_label ?? ""}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery)),
+    );
     return sortPrice ? [...matching].sort((a, b) => a.price - b.price) : matching;
   };
-  const hasResults = categories.some((category) => visibleProducts(category).length > 0);
+
+  const hasResults = (categories ?? []).some((category) => visibleProducts(category).length > 0);
+
+  const formatBrl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
   return (
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
@@ -64,71 +98,188 @@ function Index() {
         <div className="mt-5 flex gap-2">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-border bg-background px-3.5 py-3 shadow-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
             <Search className="size-4 shrink-0 text-muted-foreground" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar bebidas, gelo, snacks..." aria-label="Buscar produtos" className="w-full bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar bebidas, gelo, snacks..."
+              aria-label="Buscar produtos"
+              className="w-full bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground"
+            />
           </label>
-          <button type="button" aria-label={sortPrice ? "Ordenar por destaque" : "Ordenar por menor preço"} onClick={() => setSortPrice((current) => !current)} className={`flex size-12 shrink-0 items-center justify-center rounded-[8px] border font-bold shadow-card transition-colors ${sortPrice ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground"}`}>
+          <button
+            type="button"
+            aria-label={sortPrice ? "Ordenar por destaque" : "Ordenar por menor preço"}
+            onClick={() => setSortPrice((current) => !current)}
+            className={`flex size-12 shrink-0 items-center justify-center rounded-[8px] border font-bold shadow-card transition-colors ${
+              sortPrice ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground"
+            }`}
+          >
             <ArrowUpDown className="size-4" />
           </button>
         </div>
         {sortPrice && <p className="mt-2 text-xs font-semibold text-muted-foreground">Produtos ordenados pelo menor preço.</p>}
       </header>
 
-      {!normalizedQuery && <>
-        <section className="mt-6">
-          <div className="flex items-end justify-between px-5">
-            <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-red">Ofertas especiais</p><h2 className="mt-1 flex items-center gap-2 text-lg font-extrabold text-foreground"><Flame className="size-4 text-accent-red" /> Promoção da semana</h2></div>
-            <span className="pb-0.5 text-xs font-semibold text-muted-foreground">Deslize para ver</span>
-          </div>
-          <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2">
-            {weeklyPromos.map((p, i) => (
-              <button key={p.id} onClick={() => setSelected(p)} className="relative h-44 w-[82%] shrink-0 snap-start overflow-hidden rounded-[10px] border border-border bg-card text-left shadow-float sm:w-80">
-                <img src={p.image} alt={p.name} {...(i === 0 ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} className="absolute right-0 top-0 h-full w-[56%] object-cover" />
-                <div className="absolute inset-0 bg-linear-to-r from-card via-card/95 via-45% to-transparent" />
-                <div className="relative flex h-full flex-col justify-between p-4">
-                  <span className="flex w-fit items-center gap-1 rounded-[6px] bg-accent-red px-2.5 py-1 text-[10px] font-bold uppercase text-accent-red-foreground"><Sparkles className="size-3" /> -{Math.round((1 - p.price / (p.oldPrice ?? p.price)) * 100)}% OFF</span>
-                  <div className="max-w-[65%]">
-                    <p className="text-sm font-bold leading-tight text-foreground">{p.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground line-through">{p.oldPrice && brl(p.oldPrice)}</p>
-                    <span className="flex items-center justify-between"><span className="text-xl font-extrabold text-foreground">{brl(p.price)}</span><span className="flex size-8 items-center justify-center rounded-[8px] bg-primary text-primary-foreground"><ChevronRight className="size-4" /></span></span>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
+      {!normalizedQuery && (
+        <>
+          <section className="mt-6">
+            <div className="flex items-end justify-between px-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-red">Ofertas especiais</p>
+                <h2 className="mt-1 flex items-center gap-2 text-lg font-extrabold text-foreground">
+                  <Flame className="size-4 text-accent-red" /> Promoção da semana
+                </h2>
+              </div>
+              <span className="pb-0.5 text-xs font-semibold text-muted-foreground">Deslize para ver</span>
+            </div>
+            <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2">
+              {(products ?? [])
+                .filter((p) => p.promo_price !== null && p.promo_price > 0 && p.promo_price < p.price)
+                .slice(0, 6)
+                .map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setSelected(p)}
+                    className="relative h-44 w-[82%] shrink-0 snap-start overflow-hidden rounded-[10px] border border-border bg-card text-left shadow-float sm:w-80"
+                  >
+                    <ProductImage
+                      src={p.image_url}
+                      alt={p.name}
+                      className="absolute right-0 top-0 h-full w-[56%]"
+                      imgClassName="absolute right-0 top-0 h-full w-[56%] object-cover"
+                      rounded="rounded-none"
+                    />
+                    <div className="absolute inset-0 bg-linear-to-r from-card via-card/95 via-45% to-transparent" />
+                    <div className="relative flex h-full flex-col justify-between p-4">
+                      <span className="flex w-fit items-center gap-1 rounded-[6px] bg-accent-red px-2.5 py-1 text-[10px] font-bold uppercase text-accent-red-foreground">
+                        <Sparkles className="size-3" /> Promo
+                      </span>
+                      <div className="max-w-[65%]">
+                        <p className="text-sm font-bold leading-tight text-foreground">{p.name}</p>
+                        <p className="mt-1 text-xs text-muted-foreground line-through">{formatBrl(p.price)}</p>
+                        <span className="flex items-center justify-between">
+                          <span className="text-xl font-extrabold text-foreground">{formatBrl(p.promo_price!)}</span>
+                          <span className="flex size-8 items-center justify-center rounded-[8px] bg-primary text-primary-foreground">
+                            <ChevronRight className="size-4" />
+                          </span>
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+            </div>
+          </section>
 
-        <section className="mt-6">
-          <div className="flex items-end justify-between px-5"><div><p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Escolha uma categoria</p><h2 className="mt-1 text-lg font-extrabold text-foreground">Encontre o seu favorito</h2></div></div>
-          <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-5 pb-2">
-            {categories.map((category) => {
-              const Icon = categoryIcons[category];
-              const isActive = active === category;
-              return <button key={category} aria-pressed={isActive} onClick={() => refs.current[category]?.scrollIntoView({ behavior: "smooth", block: "start" })} className={`flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card transition-colors ${isActive ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/70"}`}><Icon className="size-5" /><span className="whitespace-nowrap text-xs font-bold">{category}</span></button>;
-            })}
-          </div>
-        </section>
+          <section className="mt-6">
+            <div className="flex items-end justify-between px-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Escolha uma categoria</p>
+                <h2 className="mt-1 text-lg font-extrabold text-foreground">Encontre o seu favorito</h2>
+              </div>
+            </div>
+            <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-5 pb-2">
+              {categories?.map((category) => {
+                const Icon = categoryIcons[category.name] ?? Beer;
+                const isActive = active === category.name;
+                return (
+                  <button
+                    key={category.id}
+                    aria-pressed={isActive}
+                    onClick={() => refs.current[category.name]?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    className={`flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card transition-colors ${
+                      isActive ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/70"
+                    }`}
+                  >
+                    <Icon className="size-5" />
+                    <span className="whitespace-nowrap text-xs font-bold">{category.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-        <section className="mt-7">
-          <div className="flex items-end justify-between px-5"><div><p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Para aproveitar mais</p><h2 className="mt-1 text-lg font-extrabold text-foreground">Combos prontos</h2></div><span className="pb-0.5 text-xs font-semibold text-muted-foreground">Deslize para ver</span></div>
-          <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2">
-            {combos.map((c) => <ComboCard key={c.id} combo={c} className="w-[min(88vw,380px)] shrink-0 snap-start shadow-float" />)}
-          </div>
-        </section>
-      </>}
+          <section className="mt-7">
+            <div className="flex items-end justify-between px-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Para aproveitar mais</p>
+                <h2 className="mt-1 text-lg font-extrabold text-foreground">Combos prontos</h2>
+              </div>
+              <span className="pb-0.5 text-xs font-semibold text-muted-foreground">Deslize para ver</span>
+            </div>
+            <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2">
+              {combos.map((c) => <ComboCard key={c.id} combo={c} className="w-[min(88vw,380px)] shrink-0 snap-start shadow-float" />)}
+            </div>
+          </section>
+        </>
+      )}
 
       <nav className="sticky top-0 z-20 mt-6 border-y border-border bg-card/95 shadow-card backdrop-blur-xl">
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-3 pl-14">
-          {categories.map((c) => <button key={c} aria-pressed={active === c} onClick={() => refs.current[c]?.scrollIntoView({ behavior: "smooth", block: "start" })} className="relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c}</button>)}
+          {categories?.map((c) => (
+            <button
+              key={c.id}
+              aria-pressed={active === c.name}
+              onClick={() => refs.current[c.name]?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
+              {c.name}
+            </button>
+          ))}
         </div>
       </nav>
 
       <div className="space-y-8 px-5 pt-5">
-        {categories.map((c) => {
-          const items = visibleProducts(c);
-          if (!items.length) return null;
-          return <section key={c} data-cat={c} ref={(el) => { refs.current[c] = el; }} className="scroll-mt-20"><div className="mb-3 flex items-baseline justify-between"><h2 className="text-base font-extrabold text-foreground">{c}</h2><span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span></div><div className="grid gap-3 sm:grid-cols-2">{items.map((p) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />)}</div></section>;
-        })}
-        {!hasResults && <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center shadow-card"><Search className="mx-auto size-6 text-muted-foreground" /><p className="mt-3 font-bold text-foreground">Nenhum produto encontrado</p><p className="mt-1 text-sm text-muted-foreground">Tente buscar por outro nome ou categoria.</p></div>}
+        {loading ? (
+          <div className="space-y-8">
+            {(categories ?? []).map((c) => (
+              <section key={c.id} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20">
+                <div className="mb-3 flex items-baseline justify-between">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className="h-48 w-full rounded-[10px]" />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <>
+            {(categories ?? []).map((c) => {
+              const items = visibleProducts(c);
+              if (!items.length) return null;
+              return (
+                <section key={c.id} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20">
+                  <div className="mb-3 flex items-baseline justify-between">
+                    <h2 className="text-base font-extrabold text-foreground">{c.name}</h2>
+                    <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {items.map((p) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />)}
+                  </div>
+                </section>
+              );
+            })}
+            {!hasResults && (
+              <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center shadow-card">
+                <Search className="mx-auto size-6 text-muted-foreground" />
+                <p className="mt-3 font-bold text-foreground">Nenhum item encontrado por aqui</p>
+                <p className="mt-1 text-sm text-muted-foreground">Tente buscar por outro nome ou categoria.</p>
+                {normalizedQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground"
+                  >
+                    Limpar busca
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       <ProductModal product={selected} onClose={() => setSelected(null)} onSelect={setSelected} />

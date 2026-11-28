@@ -10,7 +10,7 @@ export function useInventory() {
     queryKey: ["admin-categories"],
     enabled: Boolean(supabase),
     queryFn: async (): Promise<Category[]> => {
-      const { data, error } = await supabase!.from("categories").select("*").order("name");
+      const { data, error } = await supabase!.from("categories").select("*").order("sort_order");
       if (error) throw error;
       return data;
     },
@@ -27,7 +27,7 @@ export function useInventory() {
   const saveProduct = useMutation({
     mutationFn: async ({ id, values, file }: { id?: string; values: ProductFormOutput; file?: File }) => {
       if (!supabase) throw new Error("Supabase não configurado");
-      let imageUrl = values.image_url.trim() || null;
+      let imageUrl = values.image_url ?? null;
       let uploadedPath: string | null = null;
       if (file) {
         const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
@@ -39,16 +39,17 @@ export function useInventory() {
       const payload = {
         category_id: values.category_id,
         name: values.name.trim(),
-        description: values.description.trim() || null,
+        description: values.description ?? null,
         price: Number(values.price),
         promo_price: values.promo_price === "" || values.promo_price === undefined ? null : Number(values.promo_price),
         image_url: imageUrl,
+        volume_label: values.volume_label ?? null,
         temperature_mode: values.temperature_mode,
-        stock_general: Number(values.stock_general),
-        stock_cold: Number(values.stock_cold),
-        low_stock_alert: Number(values.low_stock_alert),
+        stock_cold: Number(values.stock_cold ?? 0),
+        stock_ambient: Number(values.stock_ambient ?? 0),
+        low_stock_alert: Number(values.low_stock_alert ?? 5),
         is_returnable: values.is_returnable,
-        deposit_price: values.deposit_price === "" || values.deposit_price === undefined ? null : Number(values.deposit_price),
+        bottle_deposit_price: values.bottle_deposit_price === "" || values.bottle_deposit_price === undefined ? null : Number(values.bottle_deposit_price),
         is_active: values.is_active,
       };
       const oldProduct = id ? queryClient.getQueryData<Product[]>(["admin-products"])?.find((product) => product.id === id) : undefined;

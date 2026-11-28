@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import type { Product } from "@/lib/database.types";
-import { brl } from "@/data/mock";
+import { brl } from "@/lib/format";
 import { useInventory } from "@/hooks/use-admin-products";
 import { ProductFormDialog } from "@/components/app/product-form-dialog";
 import { supabaseConfigured } from "@/lib/supabase";
@@ -25,7 +25,7 @@ export function InventoryList() {
       (categoryFilter === "all" || product.category_id === categoryFilter) && Boolean(category);
   }), [products.data, categoryItems, search, categoryFilter]);
 
-  const increment = async (product: Product, field: "stock_general" | "stock_cold", amount: number) => {
+  const increment = async (product: Product, field: "stock_ambient" | "stock_cold", amount: number) => {
     setPending((state) => ({ ...state, [`${product.id}-${field}`]: true }));
     try {
       await updateProduct.mutateAsync({ id: product.id, changes: { [field]: Math.max(0, product[field] + amount) } });
@@ -35,7 +35,7 @@ export function InventoryList() {
       setPending((state) => ({ ...state, [`${product.id}-${field}`]: false }));
     }
   };
-  const controls = (product: Product, field: "stock_general" | "stock_cold", label: string) => {
+  const controls = (product: Product, field: "stock_ambient" | "stock_cold", label: string) => {
     const low = product[field] <= product.low_stock_alert;
     const busy = pending[`${product.id}-${field}`] ?? false;
     return <div key={field} className="flex items-center gap-1.5 text-xs"><span className="w-12 text-muted-foreground">{label}</span><Button size="icon" variant="outline" className="size-7" aria-label={`Diminuir ${label} de ${product.name}`} disabled={busy || product[field] <= 0} onClick={() => void increment(product, field, -1)}><Minus className="size-3" /></Button><span className={`min-w-8 text-center font-extrabold ${low ? "text-accent-red" : "text-foreground"}`} aria-live="polite">{busy ? "…" : product[field]}</span><Button size="icon" variant="outline" className="size-7" aria-label={`Aumentar ${label} de ${product.name}`} disabled={busy} onClick={() => void increment(product, field, 1)}><Plus className="size-3" /></Button>{low && <span className="flex items-center gap-1 font-semibold text-accent-red"><AlertTriangle className="size-3.5" /> Baixo</span>}</div>;
@@ -52,7 +52,7 @@ export function InventoryList() {
       const category = categoryItems.find((item) => item.id === product.category_id)!;
       return <article key={product.id} className="grid gap-3 rounded-[10px] border border-border bg-card p-3 shadow-card sm:grid-cols-[56px_minmax(0,1fr)_auto] sm:items-center">
         {product.image_url ? <img src={product.image_url} alt="" loading="lazy" className="size-14 rounded-[8px] object-cover" /> : <div className="flex size-14 items-center justify-center rounded-[8px] bg-muted text-muted-foreground"><PackagePlus className="size-5" /></div>}
-        <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-bold">{product.name}</p><span className={`rounded-[6px] px-2 py-0.5 text-[10px] font-bold ${product.is_active ? "bg-primary/30 text-foreground" : "bg-muted text-muted-foreground"}`}>{product.is_active ? "Ativo" : "Pausado"}</span></div><p className="text-xs text-muted-foreground">{category.name} · {brl(product.promo_price ?? product.price)}{product.promo_price !== null && <span className="ml-1 line-through">{brl(product.price)}</span>}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{product.temperature_mode === "dual" && controls(product, "stock_general", "Geral")}{product.temperature_mode !== "none" && controls(product, "stock_cold", "Gelado")}{product.temperature_mode === "none" && controls(product, "stock_general", "Estoque")}</div></div>
+        <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-bold">{product.name}</p><span className={`rounded-[6px] px-2 py-0.5 text-[10px] font-bold ${product.is_active ? "bg-primary/30 text-foreground" : "bg-muted text-muted-foreground"}`}>{product.is_active ? "Ativo" : "Pausado"}</span></div><p className="text-xs text-muted-foreground">{category.name} · {brl(product.promo_price ?? product.price)}{product.promo_price !== null && <span className="ml-1 line-through">{brl(product.price)}</span>}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{product.temperature_mode === "dual" && controls(product, "stock_ambient", "Geral")}{product.temperature_mode !== "none" && controls(product, "stock_cold", "Gelado")}{product.temperature_mode === "none" && controls(product, "stock_ambient", "Estoque")}</div></div>
         <div className="flex items-center justify-end gap-3"><label className="flex items-center gap-2 text-xs font-semibold">{product.is_active ? "Ativo" : "Pausado"}<Switch checked={product.is_active} aria-label={`${product.is_active ? "Pausar" : "Ativar"} ${product.name}`} disabled={updateProduct.isPending} onCheckedChange={(checked) => updateProduct.mutate({ id: product.id, changes: { is_active: checked } })} /></label><Button variant="outline" size="icon" aria-label={`Editar ${product.name}`} onClick={() => { setEditing(product); setFormOpen(true); }}><Pencil /></Button></div>
       </article>;
     })}</div>}

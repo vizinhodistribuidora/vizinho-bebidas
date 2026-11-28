@@ -13,10 +13,22 @@ import { useInventory } from "@/hooks/use-admin-products";
 import { toast } from "sonner";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; product?: Product | undefined; categories: Category[] };
+
 const emptyForm: ProductFormValues = {
-  name: "", category_id: "", description: "", price: 0, promo_price: "", image_url: "",
-  temperature_mode: "none", stock_general: 0, stock_cold: 0, low_stock_alert: 5,
-  is_returnable: false, deposit_price: "", is_active: true,
+  name: "",
+  category_id: "",
+  description: "",
+  price: 0,
+  promo_price: "",
+  image_url: "",
+  volume_label: "",
+  temperature_mode: "none",
+  stock_cold: 0,
+  stock_ambient: 0,
+  low_stock_alert: 5,
+  is_returnable: false,
+  bottle_deposit_price: "",
+  is_active: true,
 };
 
 export function ProductFormDialog({ open, onOpenChange, product, categories }: Props) {
@@ -28,7 +40,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
   const categoryId = form.watch("category_id");
   const selectedCategory = categories.find((category) => category.id === categoryId);
   const mode = form.watch("temperature_mode");
-  const savedImageUrl = form.watch("image_url");
+  const savedImageUrl = form.watch("image_url") ?? "";
   const imagePreview = useMemo(() => preview || savedImageUrl, [preview, savedImageUrl]);
 
   useEffect(() => {
@@ -36,11 +48,20 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
     const category = categories.find((item) => item.id === product?.category_id) ?? categories[0];
     const categoryMode = category?.temperature_mode ?? "none";
     form.reset(product ? {
-      name: product.name, category_id: product.category_id, description: product.description ?? "",
-      price: product.price, promo_price: product.promo_price ?? "", image_url: product.image_url ?? "",
-      temperature_mode: product.temperature_mode, stock_general: product.stock_general,
-      stock_cold: product.stock_cold, low_stock_alert: product.low_stock_alert,
-      is_returnable: product.is_returnable, deposit_price: product.deposit_price ?? "", is_active: product.is_active,
+      name: product.name,
+      category_id: product.category_id,
+      description: product.description ?? "",
+      price: product.price,
+      promo_price: product.promo_price ?? "",
+      image_url: product.image_url ?? "",
+      volume_label: product.volume_label ?? "",
+      temperature_mode: product.temperature_mode,
+      stock_cold: product.stock_cold,
+      stock_ambient: product.stock_ambient,
+      low_stock_alert: product.low_stock_alert,
+      is_returnable: product.is_returnable,
+      bottle_deposit_price: product.bottle_deposit_price ?? "",
+      is_active: product.is_active,
     } : { ...emptyForm, category_id: category?.id ?? "", temperature_mode: categoryMode });
     setUseCategoryMode(!product || product.temperature_mode === categoryMode);
     setFile(undefined);
@@ -83,21 +104,22 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader><DialogTitle>{product ? "Editar produto" : "Novo produto"}</DialogTitle><DialogDescription>Preencha os dados do produto e do estoque.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{product ? "Editar produto" : "Novo produto"}</DialogTitle><DialogDescription>Preencha os dados do produto e do estoque. Apenas nome, categoria e preço são obrigatórios.</DialogDescription></DialogHeader>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-xs font-semibold sm:col-span-2">Nome do produto<Input {...form.register("name")} />{form.formState.errors.name && <span className="text-accent-red">{form.formState.errors.name.message}</span>}</label>
         <label className="space-y-1 text-xs font-semibold">Categoria<Select value={categoryId} onValueChange={chooseCategory}><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger><SelectContent>{categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent></Select>{selectedCategory && <span className="block text-muted-foreground">Modo herdado: {selectedCategory.temperature_mode}</span>}</label>
         <label className="space-y-1 text-xs font-semibold">Modo térmico<Select value={mode} onValueChange={(value) => setMode(value as TemperatureMode)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="dual">Gelado e geral</SelectItem><SelectItem value="always_cold">Sempre gelado</SelectItem><SelectItem value="none">Estoque geral</SelectItem></SelectContent></Select><span className="flex items-center gap-2 pt-1 text-muted-foreground"><Switch checked={useCategoryMode} onCheckedChange={(checked) => { setUseCategoryMode(checked); if (checked) form.setValue("temperature_mode", selectedCategory?.temperature_mode ?? "none"); }} /> Herdar modo da categoria</span></label>
         <label className="space-y-1 text-xs font-semibold">Preço normal (R$)<Input type="number" min="0" step="0.01" {...form.register("price", { valueAsNumber: true })} />{form.formState.errors.price && <span className="text-accent-red">{form.formState.errors.price.message}</span>}</label>
-        <label className="space-y-1 text-xs font-semibold">Preço promocional (R$)<Input type="number" min="0" step="0.01" {...form.register("promo_price")} />{form.formState.errors.promo_price && <span className="text-accent-red">{form.formState.errors.promo_price.message}</span>}</label>
-        {mode === "dual" && <label className="space-y-1 text-xs font-semibold">Estoque geral<Input type="number" min="0" step="1" {...form.register("stock_general", { valueAsNumber: true })} /></label>}
-        {mode !== "none" && <label className="space-y-1 text-xs font-semibold">Estoque gelado<Input type="number" min="0" step="1" {...form.register("stock_cold", { valueAsNumber: true })} /></label>}
-        {mode === "none" && <label className="space-y-1 text-xs font-semibold">Estoque geral<Input type="number" min="0" step="1" {...form.register("stock_general", { valueAsNumber: true })} /></label>}
-        <label className="space-y-1 text-xs font-semibold">Alerta de estoque baixo<Input type="number" min="0" step="1" {...form.register("low_stock_alert", { valueAsNumber: true })} /></label>
+        <label className="space-y-1 text-xs font-semibold">Preço promocional (R$) <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="0.01" {...form.register("promo_price")} />{form.formState.errors.promo_price && <span className="text-accent-red">{form.formState.errors.promo_price.message}</span>}</label>
+        <label className="space-y-1 text-xs font-semibold">Volume <span className="text-muted-foreground">(opcional)</span><Input {...form.register("volume_label")} placeholder="Ex: 473ml, 600ml, 2L" /></label>
+        {mode === "dual" && <label className="space-y-1 text-xs font-semibold">Estoque geral <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("stock_ambient", { valueAsNumber: true })} /></label>}
+        {mode !== "none" && <label className="space-y-1 text-xs font-semibold">Estoque gelado <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("stock_cold", { valueAsNumber: true })} /></label>}
+        {mode === "none" && <label className="space-y-1 text-xs font-semibold">Estoque geral <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("stock_ambient", { valueAsNumber: true })} /></label>}
+        <label className="space-y-1 text-xs font-semibold">Alerta de estoque baixo <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("low_stock_alert", { valueAsNumber: true })} /></label>
         <label className="flex items-center gap-2 pt-5 text-xs font-semibold"><Switch checked={form.watch("is_returnable")} onCheckedChange={(value) => form.setValue("is_returnable", value)} /> Produto retornável</label>
-        {form.watch("is_returnable") && <label className="space-y-1 text-xs font-semibold">Valor do casco (R$)<Input type="number" min="0" step="0.01" {...form.register("deposit_price")} />{form.formState.errors.deposit_price && <span className="text-accent-red">{form.formState.errors.deposit_price.message}</span>}</label>}
-        <label className="space-y-1 text-xs font-semibold sm:col-span-2">Descrição<textarea className="min-h-20 w-full rounded-[8px] border border-input bg-transparent px-3 py-2 text-sm" {...form.register("description")} /></label>
-        <div className="space-y-2 sm:col-span-2"><label className="block space-y-1 text-xs font-semibold">Imagem (JPG, PNG ou WebP, até 5 MB)<Input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseFile(event.target.files?.[0])} /></label><label className="block space-y-1 text-xs font-semibold">Ou URL da imagem<Input type="url" value={savedImageUrl} onChange={(event) => { form.setValue("image_url", event.target.value); setFile(undefined); }} placeholder="https://…" /></label>{imagePreview ? <img src={imagePreview} alt="Prévia do produto" className="h-28 w-28 rounded-[8px] border border-border object-cover" /> : <div className="flex h-20 items-center gap-2 text-xs text-muted-foreground"><ImagePlus className="size-5" /> Nenhuma imagem selecionada</div>}</div>
+        {form.watch("is_returnable") && <label className="space-y-1 text-xs font-semibold">Valor do casco (R$) <span className="text-muted-foreground">(obrigatório se retornável)</span><Input type="number" min="0" step="0.01" {...form.register("bottle_deposit_price")} />{form.formState.errors.bottle_deposit_price && <span className="text-accent-red">{form.formState.errors.bottle_deposit_price.message}</span>}</label>}
+        <label className="space-y-1 text-xs font-semibold sm:col-span-2">Descrição <span className="text-muted-foreground">(opcional)</span><textarea className="min-h-20 w-full rounded-[8px] border border-input bg-transparent px-3 py-2 text-sm" {...form.register("description")} /></label>
+        <div className="space-y-2 sm:col-span-2"><label className="block space-y-1 text-xs font-semibold">Imagem (JPG, PNG ou WebP, até 5 MB) <span className="text-muted-foreground">(opcional)</span><Input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseFile(event.target.files?.[0])} /></label><label className="block space-y-1 text-xs font-semibold">Ou URL da imagem <span className="text-muted-foreground">(opcional)</span><Input type="url" value={savedImageUrl} onChange={(event) => { form.setValue("image_url", event.target.value); setFile(undefined); }} placeholder="https://…" /></label>{imagePreview ? <img src={imagePreview} alt="Prévia do produto" className="h-28 w-28 rounded-[8px] border border-border object-cover" /> : <div className="flex h-20 items-center gap-2 text-xs text-muted-foreground"><ImagePlus className="size-5" /> Nenhuma imagem selecionada</div>}</div>
         <label className="flex items-center gap-2 text-xs font-semibold"><Switch checked={form.watch("is_active")} onCheckedChange={(value) => form.setValue("is_active", value)} /> Produto ativo</label>
         <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button><Button type="submit" disabled={saveProduct.isPending}>{saveProduct.isPending ? "Salvando…" : "Salvar produto"}</Button></div>
       </form>

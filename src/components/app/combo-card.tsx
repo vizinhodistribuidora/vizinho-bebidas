@@ -1,5 +1,6 @@
 import { ArrowRight, Sparkles } from "lucide-react";
-import { brl, type Combo } from "@/data/mock";
+import { brl } from "@/lib/format";
+import type { Combo } from "@/data/combos";
 
 export function ComboCard({ combo, className = "" }: { combo: Combo; className?: string }) {
   return (

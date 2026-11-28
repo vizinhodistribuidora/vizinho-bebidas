@@ -5,6 +5,8 @@ export type Category = {
   name: string;
   slug: string;
   temperature_mode: TemperatureMode;
+  sort_order: number;
+  is_active: boolean;
   created_at: string;
 };
 
@@ -16,12 +18,13 @@ export type Product = {
   price: number;
   promo_price: number | null;
   image_url: string | null;
+  volume_label: string | null;
   temperature_mode: TemperatureMode;
-  stock_general: number;
   stock_cold: number;
+  stock_ambient: number;
   low_stock_alert: number;
   is_returnable: boolean;
-  deposit_price: number | null;
+  bottle_deposit_price: number | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

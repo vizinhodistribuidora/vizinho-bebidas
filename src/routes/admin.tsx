@@ -3,10 +3,10 @@ import { useState } from "react";
 import { ArrowLeft, Package, ClipboardList, Palette, Settings, TrendingUp, LogOut } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { products, combos, brl } from "@/data/mock";
 import { AdminLogin } from "@/components/app/admin-login";
 import { InventoryList } from "@/components/app/inventory-list";
 import { useAdminSession } from "@/hooks/use-admin-session";
+import { combos } from "@/data/combos";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -31,8 +31,8 @@ const orders = [
 ];
 const stats = [
   { label: "Pedidos hoje", value: "28" },
-  { label: "Faturamento", value: brl(2384.5) },
-  { label: "Ticket médio", value: brl(85.16) },
+  { label: "Faturamento", value: "R$ 2.384,50" },
+  { label: "Ticket médio", value: "R$ 85,16" },
 ];
 const tabs = [
   { v: "pedidos", label: "Pedidos", icon: ClipboardList },
@@ -84,7 +84,7 @@ function Admin() {
               <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[10px] border border-border bg-card p-4 shadow-card">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-foreground">{o.id} · {o.client}</p>
-                  <p className="text-xs text-muted-foreground">{o.items} itens · {brl(o.total)}</p>
+                  <p className="text-xs text-muted-foreground">{o.items} itens · R$ {o.total.toFixed(2).replace(".", ",")}</p>
                 </div>
                 <span className={`rounded-[6px] px-2.5 py-1 text-[10px] font-bold ${o.status === "Novo" ? "bg-accent-red text-accent-red-foreground" : o.status === "Entregue" ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground"}`}>{o.status}</span>
               </div>

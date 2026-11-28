@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { combos } from "@/data/mock";
+import { combos } from "@/data/combos";
 import { ComboCard } from "@/components/app/combo-card";
 import { PageHeader } from "@/components/app/page-header";
 
