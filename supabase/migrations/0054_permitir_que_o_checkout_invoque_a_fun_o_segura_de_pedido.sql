@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.submit_checkout_order(text, text, text, text, text, numeric, numeric, text, jsonb) TO anon, authenticated;

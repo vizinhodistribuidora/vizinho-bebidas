@@ -1,0 +1,1 @@
+REVOKE INSERT ON TABLE public.order_items FROM anon, authenticated;

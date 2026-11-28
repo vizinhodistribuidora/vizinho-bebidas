@@ -1,0 +1,1 @@
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS delivery_method text NOT NULL DEFAULT 'delivery' CHECK (delivery_method IN ('delivery', 'pickup'));

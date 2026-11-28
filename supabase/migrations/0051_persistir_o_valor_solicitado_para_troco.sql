@@ -1,0 +1,1 @@
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS cash_change_for numeric(10,2) CHECK (cash_change_for IS NULL OR cash_change_for >= 0);

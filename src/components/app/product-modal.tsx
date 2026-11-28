@@ -100,6 +100,9 @@ export function ProductModal({
         id: product.id,
         name: product.name,
         price: unitPrice,
+        temperature: temp,
+        is_returnable: product.is_returnable,
+        has_bottle: hasBottle,
       },
       qty
     );

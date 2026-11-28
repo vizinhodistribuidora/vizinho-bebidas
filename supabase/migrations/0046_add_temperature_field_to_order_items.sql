@@ -1,0 +1,1 @@
+ALTER TABLE public.order_items ADD COLUMN IF NOT EXISTS temperature text NOT NULL DEFAULT 'none' CHECK (temperature IN ('cold', 'ambient', 'none'));

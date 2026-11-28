@@ -1,0 +1,1 @@
+CREATE POLICY order_items_checkout_insert ON public.order_items FOR INSERT TO anon, authenticated WITH CHECK (EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_id AND o.channel = 'app' AND o.status = 'pending' AND o.stock_deducted = false));

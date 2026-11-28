@@ -59,15 +59,24 @@ export type ComboWithItems = Combo & { combo_items: ComboItem[] };
 
 export type OrderChannel = "app" | "physical_store";
 
+export type OrderStatus = "pending" | "confirmed" | "delivering" | "completed" | "cancelled";
+
 export type Order = {
   id: string;
+  order_code: string;
   user_id: string | null;
-  status: string;
+  status: OrderStatus;
   total: number;
   channel: OrderChannel;
   delivery_fee: number;
   payment_method: string | null;
   note: string | null;
+  customer_name: string;
+  customer_whatsapp: string;
+  customer_address: string;
+  delivery_method: "delivery" | "pickup";
+  cash_change_for: number | null;
+  stock_deducted: boolean;
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];
@@ -80,6 +89,9 @@ export type OrderItem = {
   product_name: string;
   quantity: number;
   unit_price: number;
+  temperature: "cold" | "ambient" | "none";
+  is_returnable: boolean;
+  has_bottle: boolean;
   created_at: string;
 };
 
@@ -154,6 +166,29 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      submit_checkout_order: {
+        Args: {
+          p_customer_name: string;
+          p_customer_whatsapp: string;
+          p_customer_address: string;
+          p_delivery_method: "delivery" | "pickup";
+          p_payment_method: "pix" | "card" | "cash";
+          p_delivery_fee: number;
+          p_cash_change_for: number | null;
+          p_note: string | null;
+          p_items: {
+            product_id: string;
+            product_name: string;
+            quantity: number;
+            unit_price: number;
+            temperature: "cold" | "ambient" | "none";
+            is_returnable: boolean;
+            has_bottle: boolean;
+          }[];
+        };
+        Returns: string;
+        Export: false;
+      };
       register_physical_sale: {
         Args: {
           p_items: { product_id: string; quantity: number; temperature: "cold" | "ambient" | "none"; unit_price: number }[];

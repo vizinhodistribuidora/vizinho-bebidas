@@ -1,0 +1,1 @@
+GRANT INSERT (id, status, total, channel, delivery_fee, payment_method, note, order_code, customer_name, customer_whatsapp, customer_address, delivery_method, cash_change_for) ON TABLE public.orders TO anon, authenticated;

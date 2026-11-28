@@ -1,0 +1,1 @@
+CREATE POLICY orders_checkout_insert ON public.orders FOR INSERT TO anon, authenticated WITH CHECK (channel = 'app' AND status = 'pending' AND user_id IS NULL AND stock_deducted = false AND total >= 0 AND delivery_fee >= 0);

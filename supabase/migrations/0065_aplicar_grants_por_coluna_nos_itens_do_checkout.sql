@@ -1,0 +1,1 @@
+GRANT INSERT (id, order_id, product_id, product_name, quantity, unit_price, temperature, is_returnable, has_bottle) ON TABLE public.order_items TO anon, authenticated;

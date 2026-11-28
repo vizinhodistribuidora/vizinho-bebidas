@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, Package, ClipboardList, Palette, Settings, TrendingUp, LogOut, Home, Sparkles, Store, ShoppingCart } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -7,8 +7,11 @@ import { AdminLogin } from "@/components/app/admin-login";
 import { InventoryList } from "@/components/app/inventory-list";
 import { AdminCombos } from "@/components/app/admin-combos";
 import { PhysicalStore } from "@/components/app/physical-store";
+import { AdminOrders } from "@/components/app/admin-orders";
 import { useAdminSession } from "@/hooks/use-admin-session";
 import { usePhysicalSalesToday } from "@/hooks/use-physical-store";
+import { useOrders } from "@/hooks/use-orders";
+import { useStoreSettings } from "@/hooks/use-store-settings";
 import { brl } from "@/lib/format";
 import { HoursModeModal } from "@/components/app/admin-settings/hours-mode-modal";
 import { DeliveryAreaModal } from "@/components/app/admin-settings/delivery-area-modal";
@@ -30,13 +33,6 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const mockOrders = [
-  { id: "#1042", client: "João S.", items: 4, total: 54.6, status: "Novo" },
-  { id: "#1041", client: "Mariana L.", items: 2, total: 139.9, status: "Em preparo" },
-  { id: "#1040", client: "Carlos P.", items: 6, total: 88.4, status: "Saiu p/ entrega" },
-  { id: "#1039", client: "Ana R.", items: 1, total: 189.9, status: "Entregue" },
-];
-
 const tabs = [
   { v: "pedidos", label: "Pedidos", icon: ClipboardList },
   { v: "estoque", label: "Estoque", icon: Package },
@@ -48,6 +44,7 @@ const tabs = [
 
 function Admin() {
   const [activeTab, setActiveTab] = useState("pedidos");
+  const [metricsPeriod, setMetricsPeriod] = useState<"today" | "week" | "month">("today");
   const [configModals, setConfigModals] = useState<{
     hours: boolean;
     delivery: boolean;
@@ -57,18 +54,38 @@ function Admin() {
 
   const { session, isAuthorized, isLoading, logout } = useAdminSession();
   const { data: physicalSales, isLoading: physicalLoading } = usePhysicalSalesToday();
+  const { data: orders, isLoading: ordersLoading } = useOrders();
+  const { data: storeSettings } = useStoreSettings();
 
   const physicalCount = physicalSales?.length ?? 0;
   const physicalTotal = physicalSales?.reduce((sum, s) => sum + s.total, 0) ?? 0;
-  const mockOrdersCount = 28;
-  const mockRevenue = 2384.5;
-  const totalOrders = mockOrdersCount + physicalCount;
-  const totalRevenue = mockRevenue + physicalTotal;
-  const avgTicket = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+  // Real orders metrics (exclude cancelled)
+  const validOrders = useMemo(() => {
+    if (!orders) return [];
+    return orders.filter((o) => o.status !== "cancelled");
+  }, [orders]);
+
+  const periodOrders = useMemo(() => {
+    const now = new Date();
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    if (metricsPeriod === "week") {
+      start.setDate(start.getDate() - 6);
+    } else if (metricsPeriod === "month") {
+      start.setDate(1);
+    }
+    return validOrders.filter((order) => new Date(order.created_at) >= start && new Date(order.created_at) <= now);
+  }, [validOrders, metricsPeriod]);
+
+  const periodRevenue = periodOrders.reduce((sum, order) => sum + order.total, 0);
+  const periodCount = periodOrders.length;
+  const avgTicket = periodCount > 0 ? periodRevenue / periodCount : 0;
+  const periodLabel = metricsPeriod === "today" ? "hoje" : metricsPeriod === "week" ? "últimos 7 dias" : "este mês";
 
   const stats = [
-    { label: "Pedidos hoje", value: totalOrders.toString() },
-    { label: "Faturamento", value: brl(totalRevenue) },
+    { label: `Pedidos ${periodLabel}`, value: periodCount.toString() },
+    { label: "Faturamento", value: brl(periodRevenue) },
     { label: "Ticket médio", value: brl(avgTicket) },
   ];
 
@@ -115,6 +132,29 @@ function Admin() {
             </div>
           ))}
         </div>
+
+        {/* Period selector */}
+        <div className="mt-4 flex items-center gap-2">
+          <span className="text-xs font-semibold text-muted-foreground">Período:</span>
+          <div className="flex gap-1 rounded-[8px] border border-border bg-card p-1 shadow-card">
+            {([
+              { value: "today", label: "Hoje" },
+              { value: "week", label: "Últimos 7 dias" },
+              { value: "month", label: "Este mês" },
+            ] as const).map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setMetricsPeriod(value)}
+                aria-pressed={metricsPeriod === value}
+                className={`shrink-0 rounded-[6px] px-3 py-1.5 text-xs font-bold transition-colors ${metricsPeriod === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
           <TabsList className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-auto rounded-[10px] border border-border bg-card p-1 shadow-card">
             {tabs.map(({ v, label, icon: Icon }) => (
@@ -123,20 +163,14 @@ function Admin() {
               </TabsTrigger>
             ))}
           </TabsList>
-          <TabsContent value="pedidos" className="mt-4 space-y-2">
-            {mockOrders.map((o) => (
-              <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[10px] border border-border bg-card p-4 shadow-card">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-foreground">{o.id} · {o.client}</p>
-                  <p className="text-xs text-muted-foreground">{o.items} itens · R$ {o.total.toFixed(2).replace(".", ",")}</p>
-                </div>
-                <span className={`rounded-[6px] px-2.5 py-1 text-[10px] font-bold ${
-                  o.status === "Novo" ? "bg-accent-red text-accent-red-foreground" :
-                  o.status === "Entregue" ? "bg-muted text-muted-foreground" :
-                  "bg-primary text-primary-foreground"
-                }`}>{o.status}</span>
+          <TabsContent value="pedidos" className="mt-4">
+            {ordersLoading ? (
+              <div className="rounded-[10px] border border-border bg-card p-8 text-center shadow-card">
+                <p className="text-sm text-muted-foreground">Carregando pedidos…</p>
               </div>
-            ))}
+            ) : (
+              <AdminOrders />
+            )}
           </TabsContent>
           <TabsContent value="estoque" className="mt-4"><InventoryList /></TabsContent>
           <TabsContent value="combos" className="mt-4"><AdminCombos /></TabsContent>
@@ -144,59 +178,56 @@ function Admin() {
           <TabsContent value="curadoria" className="mt-4">
             <p className="mb-3 text-sm text-muted-foreground">Escolha o que aparece em destaque na vitrine.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {mockOrders.map((c) => (
-                <div key={c.id} className="overflow-hidden rounded-[10px] border border-dashed border-primary/60 bg-card shadow-card">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="overflow-hidden rounded-[10px] border border-dashed border-primary/60 bg-card shadow-card">
                   <div className="aspect-square w-full rounded-t-[10px] bg-muted flex items-center justify-center">
                     <Package className="size-8 text-muted-foreground" />
                   </div>
-                  <p className="truncate p-2 text-xs font-semibold text-foreground">{c.id}</p>
+                  <p className="truncate p-2 text-xs font-semibold text-foreground">#{1040 + i}</p>
                 </div>
               ))}
             </div>
           </TabsContent>
           <TabsContent value="config" className="mt-4 space-y-2">
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <Button
-                          variant="outline"
-                          className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
-                          onClick={() => setConfigModals((prev) => ({ ...prev, hours: true }))}
-                        >
-                          <Settings className="size-5 text-primary" />
-                          <span className="text-sm font-semibold text-foreground">Horário de funcionamento</span>
-                          <span className="text-xs text-muted-foreground">Modo, agenda semanal, mensagem</span>
-                        </Button>
-          
-                        <Button
-                          variant="outline"
-                          className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
-                          onClick={() => setConfigModals((prev) => ({ ...prev, delivery: true }))}
-                        >
-                          <Store className="size-5 text-primary" />
-                          <span className="text-sm font-semibold text-foreground">Área de entrega</span>
-                          <span className="text-xs text-muted-foreground">CEP, raio, bairros, retirada</span>
-                        </Button>
-          
-                        <Button
-                          variant="outline"
-                          className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
-                          onClick={() => setConfigModals((prev) => ({ ...prev, fee: true }))}
-                        >
-                          <ShoppingCart className="size-5 text-primary" />
-                          <span className="text-sm font-semibold text-foreground">Taxa de entrega</span>
-                          <span className="text-xs text-muted-foreground">Faixas por km, frete grátis</span>
-                        </Button>
-          
-                        <Button
-                          variant="outline"
-                          className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
-                          onClick={() => setConfigModals((prev) => ({ ...prev, payment: true }))}
-                        >
-                          <Sparkles className="size-5 text-primary" />
-                          <span className="text-sm font-semibold text-foreground">Formas de pagamento</span>
-                          <span className="text-xs text-muted-foreground">Pix, Cartão, Dinheiro</span>
-                        </Button>
-                      </div>
-                    </TabsContent>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Button
+                variant="outline"
+                className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
+                onClick={() => setConfigModals((prev) => ({ ...prev, hours: true }))}
+              >
+                <Settings className="size-5 text-primary" />
+                <span className="text-sm font-semibold text-foreground">Horário de funcionamento</span>
+                <span className="text-xs text-muted-foreground">Modo, agenda semanal, mensagem</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
+                onClick={() => setConfigModals((prev) => ({ ...prev, delivery: true }))}
+              >
+                <Store className="size-5 text-primary" />
+                <span className="text-sm font-semibold text-foreground">Área de entrega</span>
+                <span className="text-xs text-muted-foreground">CEP, raio, bairros, retirada</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
+                onClick={() => setConfigModals((prev) => ({ ...prev, fee: true }))}
+              >
+                <ShoppingCart className="size-5 text-primary" />
+                <span className="text-sm font-semibold text-foreground">Taxa de entrega</span>
+                <span className="text-xs text-muted-foreground">Faixas por km, frete grátis</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
+                onClick={() => setConfigModals((prev) => ({ ...prev, payment: true }))}
+              >
+                <Sparkles className="size-5 text-primary" />
+                <span className="text-sm font-semibold text-foreground">Formas de pagamento</span>
+                <span className="text-xs text-muted-foreground">Pix, Cartão, Dinheiro</span>
+              </Button>
+            </div>
+          </TabsContent>
         </Tabs>
         {session && <span className="sr-only">Sessão de {session.user.email}</span>}
 
