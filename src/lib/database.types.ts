@@ -83,6 +83,57 @@ export type OrderItem = {
   created_at: string;
 };
 
+export type HoursMode = "auto" | "force_open" | "force_closed";
+
+export type OperatingDay = {
+  day: number;
+  label: string;
+  is_open: boolean;
+  open_time: string;
+  close_time: string;
+};
+
+export type DeliveryTier = {
+  min_km: number;
+  max_km: number;
+  fee: number;
+};
+
+export type PaymentMethodConfig = {
+  enabled: boolean;
+  label: string;
+  pix_key?: string;
+  pix_holder?: string;
+  note?: string;
+  allow_change?: boolean;
+};
+
+export type PaymentMethodsConfig = {
+  pix: PaymentMethodConfig;
+  card: PaymentMethodConfig;
+  cash: PaymentMethodConfig;
+};
+
+export type StoreSettings = {
+  id: string;
+  store_name: string;
+  whatsapp_number: string;
+  hours_mode: HoursMode;
+  closed_message: string;
+  operating_hours: OperatingDay[];
+  store_cep: string;
+  store_address: string;
+  store_lat: number | null;
+  store_lng: number | null;
+  max_delivery_radius_km: number;
+  allowed_neighborhoods: string[];
+  allow_pickup: boolean;
+  delivery_tiers: DeliveryTier[];
+  free_shipping_min_order: number | null;
+  payment_methods: PaymentMethodsConfig;
+  updated_at: string;
+};
+
 type TableShape<Row> = {
   Row: Row;
   Insert: Partial<Row>;
@@ -99,6 +150,7 @@ export type Database = {
       combo_items: TableShape<ComboItem>;
       orders: TableShape<Order>;
       order_items: TableShape<OrderItem>;
+      store_settings: TableShape<StoreSettings>;
     };
     Views: Record<string, never>;
     Functions: {

@@ -95,7 +95,14 @@ export function ProductModal({
     if (!product || soldOut || !isTempAvailable) return;
     const deposit = product.is_returnable && !hasBottle ? (product.bottle_deposit_price ?? 0) : 0;
     const unitPrice = (priceDisplay?.price ?? 0) + deposit;
-    add(unitPrice, qty);
+    add(
+      {
+        id: product.id,
+        name: product.name,
+        price: unitPrice,
+      },
+      qty
+    );
     onClose();
   };
 

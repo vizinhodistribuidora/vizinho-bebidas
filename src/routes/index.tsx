@@ -6,6 +6,7 @@ import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
 import { Logo } from "@/components/app/logo";
 import { ProductImage } from "@/components/app/product-image";
+import { StoreStatusBadge } from "@/components/app/store-status-badge";
 import { useCategories, useActiveProducts, type Category, type Product } from "@/hooks/use-public-products";
 import { usePublicCombos } from "@/hooks/use-public-combos";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -81,12 +82,15 @@ function Index() {
   return (
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
       <header className="border-b border-border bg-card px-5 pb-6 pl-14 pt-5 shadow-card">
-        <div className="flex items-center justify-between gap-3">
-          <Logo />
-          <span className="flex min-w-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground">
-            <MapPin className="size-3.5 shrink-0 text-primary-dark" /><span className="truncate">Rua das Flores, 120</span>
-          </span>
-        </div>
+              <div className="flex items-center justify-between gap-3">
+                <Logo />
+                <div className="flex items-center gap-2">
+                  <StoreStatusBadge />
+                  <span className="flex min-w-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground">
+                    <MapPin className="size-3.5 shrink-0 text-primary-dark" /><span className="truncate">Rua das Flores, 120</span>
+                  </span>
+                </div>
+              </div>
         <div className="mt-5">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">Seu bairro, do seu jeito</p>
           <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl">O que vai gelar<br className="sm:hidden" /> seu momento?</h1>

@@ -10,6 +10,10 @@ import { PhysicalStore } from "@/components/app/physical-store";
 import { useAdminSession } from "@/hooks/use-admin-session";
 import { usePhysicalSalesToday } from "@/hooks/use-physical-store";
 import { brl } from "@/lib/format";
+import { HoursModeModal } from "@/components/app/admin-settings/hours-mode-modal";
+import { DeliveryAreaModal } from "@/components/app/admin-settings/delivery-area-modal";
+import { DeliveryFeeModal } from "@/components/app/admin-settings/delivery-fee-modal";
+import { PaymentMethodsModal } from "@/components/app/admin-settings/payment-methods-modal";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -44,6 +48,13 @@ const tabs = [
 
 function Admin() {
   const [activeTab, setActiveTab] = useState("pedidos");
+  const [configModals, setConfigModals] = useState<{
+    hours: boolean;
+    delivery: boolean;
+    fee: boolean;
+    payment: boolean;
+  }>({ hours: false, delivery: false, fee: false, payment: false });
+
   const { session, isAuthorized, isLoading, logout } = useAdminSession();
   const { data: physicalSales, isLoading: physicalLoading } = usePhysicalSalesToday();
 
@@ -144,14 +155,56 @@ function Admin() {
             </div>
           </TabsContent>
           <TabsContent value="config" className="mt-4 space-y-2">
-            {["Horário de funcionamento", "Área de entrega", "Taxa de entrega", "Formas de pagamento"].map((s) => (
-              <div key={s} className="flex items-center justify-between rounded-[10px] border border-border bg-card p-4 shadow-card">
-                <span className="text-sm font-semibold text-foreground">{s}</span><TrendingUp className="size-4 text-muted-foreground" />
-              </div>
-            ))}
-          </TabsContent>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Button
+                          variant="outline"
+                          className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
+                          onClick={() => setConfigModals((prev) => ({ ...prev, hours: true }))}
+                        >
+                          <Settings className="size-5 text-primary" />
+                          <span className="text-sm font-semibold text-foreground">Horário de funcionamento</span>
+                          <span className="text-xs text-muted-foreground">Modo, agenda semanal, mensagem</span>
+                        </Button>
+          
+                        <Button
+                          variant="outline"
+                          className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
+                          onClick={() => setConfigModals((prev) => ({ ...prev, delivery: true }))}
+                        >
+                          <Store className="size-5 text-primary" />
+                          <span className="text-sm font-semibold text-foreground">Área de entrega</span>
+                          <span className="text-xs text-muted-foreground">CEP, raio, bairros, retirada</span>
+                        </Button>
+          
+                        <Button
+                          variant="outline"
+                          className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
+                          onClick={() => setConfigModals((prev) => ({ ...prev, fee: true }))}
+                        >
+                          <ShoppingCart className="size-5 text-primary" />
+                          <span className="text-sm font-semibold text-foreground">Taxa de entrega</span>
+                          <span className="text-xs text-muted-foreground">Faixas por km, frete grátis</span>
+                        </Button>
+          
+                        <Button
+                          variant="outline"
+                          className="h-24 flex flex-col items-start justify-center gap-2 text-left rounded-[10px] border border-border bg-card shadow-card hover:border-primary/60"
+                          onClick={() => setConfigModals((prev) => ({ ...prev, payment: true }))}
+                        >
+                          <Sparkles className="size-5 text-primary" />
+                          <span className="text-sm font-semibold text-foreground">Formas de pagamento</span>
+                          <span className="text-xs text-muted-foreground">Pix, Cartão, Dinheiro</span>
+                        </Button>
+                      </div>
+                    </TabsContent>
         </Tabs>
         {session && <span className="sr-only">Sessão de {session.user.email}</span>}
+
+        {/* Modais de Configurações */}
+        <HoursModeModal open={configModals.hours} onOpenChange={(open) => setConfigModals((prev) => ({ ...prev, hours: open }))} />
+        <DeliveryAreaModal open={configModals.delivery} onOpenChange={(open) => setConfigModals((prev) => ({ ...prev, delivery: open }))} />
+        <DeliveryFeeModal open={configModals.fee} onOpenChange={(open) => setConfigModals((prev) => ({ ...prev, fee: open }))} />
+        <PaymentMethodsModal open={configModals.payment} onOpenChange={(open) => setConfigModals((prev) => ({ ...prev, payment: open }))} />
       </div>
     </main>
   );

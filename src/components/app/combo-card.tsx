@@ -35,7 +35,7 @@ export function ComboCard({ combo, className = "" }: { combo: PublicCombo; class
 
   const handleAddToCart = () => {
     if (!available) return;
-    add(combo.combo_price, 1);
+    add({ id: combo.id, name: combo.name, price: combo.combo_price }, 1);
   };
 
   return (
