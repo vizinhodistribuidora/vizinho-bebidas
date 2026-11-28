@@ -7,6 +7,8 @@ Este documento é a referência para criar e atualizar componentes visuais do ap
 - Interface clara, acolhedora e mobile-first: Off-White quente como fundo, Grafite Profundo para texto e estrutura, Amarelo Ouro para ações e Vermelho para promoção/alerta.
 - Use as cores semânticas (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `bg-wine`) em vez de cores literais nos componentes.
 - Header pode usar fundo Grafite Profundo com texto claro; áreas de conteúdo, páginas e telas administrativas usam o fundo Off-White.
+- A logo institucional está em `public/vizinho-logo.jpg`; remova visualmente o fundo branco com `mix-blend-multiply` sobre superfícies claras, sem adicionar fundo branco separado.
+- O ícone de caneca do botão lateral está em `public/beer-mug-icon.jpg`; enquadre a arte central e use `mix-blend-multiply` sobre o botão dourado.
 - Superfícies elevadas usam a cor `card` e borda `border`; mantenha a hierarquia visual por espaçamento, contraste e sombras suaves.
 
 ## Tokens de cor
@@ -35,10 +37,14 @@ Este documento é a referência para criar e atualizar componentes visuais do ap
 - Inputs: superfície clara, borda sutil, raio de 8px, placeholder secundário e foco com anel dourado.
 - Cards de produto: superfície `card`, borda fina, `rounded-[10px]`, `shadow-card`; preço e nome em grafite, etiquetas compactas; adicionar com botão dourado.
 - Promoções: vermelho para o selo e texto claro; reserve-o para destaque breve e não para grandes fundos.
-- Navegação sticky: superfície clara levemente translúcida com blur e borda inferior; ativo em grafite com indicador dourado.
+- Navegação sticky: superfície clara levemente translúcida com blur e borda inferior; seleções e categorias ativas usam Dourado com texto Grafite.
+- Busca da vitrine: campo acessível com filtragem real dos produtos e controle compacto de ordenação por preço.
+- Cards de categoria: ícone centralizado, rótulo curto e estado ativo em Dourado; mantenha a navegação de categorias sincronizada com o scroll da vitrine.
+- Cards de produto: selo de status, favorito acionável, imagem destacada, preço e CTA de adição direta.
+- Modal de produto: imagem ampla com ações flutuantes, opções, adicionais com toggle e barra inferior fixa de quantidade/subtotal.
 - Pílula lateral: fixa à esquerda perto de 20vh, grafite, ícone e borda dourados, `rounded-r-[10px]` e `shadow-float`.
 - Drawers e modais: superfície clara, borda sutil, raio de 10px e `shadow-float`; preservar foco acessível, fechamento e contraste.
-- Carrinho fixo: superfície clara quase opaca, `rounded-[10px]`, `shadow-float`; ação/valor legíveis sobre grafite e dourado.
+- Carrinho fixo: superfície clara quase opaca, `rounded-[10px]`, `shadow-float`; mantenha badge de contagem compacto e o total legível.
 - Painel `/admin`: mesma identidade clara das demais páginas; cards de métrica com `shadow-card`, controles com cantos de 8–10px e CTA dourado.
 
 ## Responsividade e acessibilidade

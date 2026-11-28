@@ -12,7 +12,7 @@ export const Route = createFileRoute("/novidades")({
       { name: "description", content: "Os lançamentos que acabaram de chegar na geladeira." },
       { property: "og:title", content: "Vizinho Distribuidora — Novidades" },
       { property: "og:description", content: "Os lançamentos que acabaram de chegar na geladeira." },
-      { property: "og:image", content: "/logo-vizinho.jpeg" },
+      { property: "og:image", content: "/vizinho-logo.jpg" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

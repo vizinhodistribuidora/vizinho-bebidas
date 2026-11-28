@@ -93,7 +93,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Cerveja gelada, energéticos, destilados e conveniência na sua porta.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/logo-vizinho.jpeg" },
+      { property: "og:image", content: "/vizinho-logo.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#F6F5F2" },
     ],

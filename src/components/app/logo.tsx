@@ -1,11 +1,14 @@
 export function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <div className={`flex size-9 items-center justify-center rounded-[8px] bg-primary text-lg font-extrabold text-primary-foreground ${inverse ? "" : "shadow-card"}`}>V</div>
-      <div className="leading-tight">
-        <p className={`text-base font-extrabold tracking-tight ${inverse ? "text-white" : "text-foreground"}`}>Vizinho</p>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Distribuidora</p>
-      </div>
-    </div>
+    <span
+      className={`relative block h-[72px] w-36 shrink-0 overflow-hidden sm:w-40 ${inverse ? "rounded-[8px] bg-card shadow-card" : ""}`}
+      aria-label="Vizinho Distribuidora"
+    >
+      <img
+        src="/vizinho-logo.jpg"
+        alt="Vizinho Distribuidora"
+        className="size-full object-cover object-[center_58%] mix-blend-multiply"
+      />
+    </span>
   );
 }

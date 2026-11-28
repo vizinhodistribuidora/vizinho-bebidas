@@ -10,7 +10,7 @@ export const Route = createFileRoute("/combos")({
       { name: "description", content: "Kits prontos de bebidas e conveniência com preço especial." },
       { property: "og:title", content: "Vizinho Distribuidora — Combos Perfeitos" },
       { property: "og:description", content: "Kits prontos de bebidas e conveniência com preço especial." },
-      { property: "og:image", content: "/logo-vizinho.jpeg" },
+      { property: "og:image", content: "/vizinho-logo.jpg" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/admin")({
       { name: "description", content: "Painel de pedidos, estoque e vitrine da Vizinho Distribuidora." },
       { property: "og:title", content: "Vizinho Distribuidora — Área do Lojista" },
       { property: "og:description", content: "Painel de pedidos, estoque e vitrine da Vizinho Distribuidora." },
-      { property: "og:image", content: "/logo-vizinho.jpeg" },
+      { property: "og:image", content: "/vizinho-logo.jpg" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

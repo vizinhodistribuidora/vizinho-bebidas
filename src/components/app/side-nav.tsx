@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Home, Layers, Sparkles, User, Lock, Wine, X } from "lucide-react";
+import { Home, Layers, Sparkles, User, Lock, X } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetClose } from "@/components/ui/sheet";
 import { Logo } from "./logo";
@@ -18,15 +18,15 @@ export function SideNav() {
       <button
         aria-label="Abrir menu"
         onClick={() => setOpen(true)}
-        className="fixed left-0 top-[20vh] z-40 flex h-14 w-10 items-center justify-center rounded-r-[10px] border border-l-0 border-primary bg-primary-dark text-primary shadow-float transition-all hover:w-12"
+        className="fixed left-0 top-[20vh] z-40 flex h-14 w-11 items-center justify-center overflow-hidden rounded-r-[10px] border border-l-0 border-primary-dark bg-primary shadow-float transition-all hover:w-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <Wine className="size-5" />
+        <span className="relative size-7 overflow-hidden"><img src="/beer-mug-icon.jpg" alt="" className="absolute left-1/2 top-1/2 size-14 max-w-none -translate-x-1/2 -translate-y-1/2 object-cover mix-blend-multiply" /></span>
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="flex w-[82vw] max-w-xs flex-col border-border bg-sidebar p-0 shadow-float [&>button]:hidden">
-          <div className="flex items-center justify-between border-b border-border bg-primary-dark px-5 py-5">
-            <SheetTitle asChild><div><Logo inverse /></div></SheetTitle>
-            <SheetClose aria-label="Fechar menu" className="rounded-[8px] p-1.5 text-white/80 hover:bg-white/10"><X className="size-5" /></SheetClose>
+          <div className="flex items-center justify-between border-b border-border bg-card px-5 py-5">
+            <SheetTitle asChild><div><Logo /></div></SheetTitle>
+            <SheetClose aria-label="Fechar menu" className="rounded-[8px] p-1.5 text-foreground hover:bg-accent"><X className="size-5" /></SheetClose>
           </div>
           <SheetDescription className="sr-only">Navegação do app</SheetDescription>
           <nav className="flex flex-1 flex-col gap-1 p-3">
