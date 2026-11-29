@@ -138,3 +138,14 @@
 @utility shadow-gold { box-shadow: var(--shadow-gold); }
 @utility shadow-card { box-shadow: var(--shadow-card); }
 @utility shadow-float { box-shadow: var(--shadow-float); }
+
+@keyframes section-spring-pulse {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.12); }
+  65% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+@utility animate-section-spring-pulse {
+  animation: section-spring-pulse 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}

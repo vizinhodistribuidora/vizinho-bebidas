@@ -9,6 +9,7 @@ import { ProductImage } from "@/components/app/product-image";
 import { StoreStatusBadge } from "@/components/app/store-status-badge";
 import { useCategories, useActiveProducts, type Category, type Product } from "@/hooks/use-public-products";
 import { usePublicCombos } from "@/hooks/use-public-combos";
+import { useSpringNavigation } from "@/hooks/use-spring-navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/")({
@@ -47,6 +48,7 @@ function Index() {
   const [query, setQuery] = useState("");
   const [sortPrice, setSortPrice] = useState(false);
   const refs = useRef<Partial<Record<string, HTMLElement | null>>>({});
+  const { activeSection, pulseKey, navigateToSection } = useSpringNavigation();
 
   const { data: categories, isLoading: categoriesLoading } = useCategories();
   const { data: products, isLoading: productsLoading } = useActiveProducts();
@@ -103,10 +105,10 @@ function Index() {
             </h1>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/65 sm:text-[15px]">Bebidas geladas e conveniência, entregues com rapidez aí na sua porta.</p>
             <div className="mt-5 flex flex-wrap gap-2.5">
-              <button type="button" onClick={() => document.getElementById("ofertas-da-semana")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f0d39d] to-[#d9ad65] px-5 py-3 text-xs font-extrabold text-[#291912] shadow-[0_8px_24px_-10px_rgba(230,189,117,0.8)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(230,189,117,0.8)]">
+              <button type="button" onClick={() => navigateToSection("ofertas-da-semana", 24)} className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f0d39d] to-[#d9ad65] px-5 py-3 text-xs font-extrabold text-[#291912] shadow-[0_8px_24px_-10px_rgba(230,189,117,0.8)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(230,189,117,0.8)]">
                 Ver ofertas <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
               </button>
-              <button type="button" onClick={() => document.getElementById("categorias-de-produtos")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-full border border-white/15 bg-white/[0.06] px-5 py-3 text-xs font-bold text-white/90 backdrop-blur-md transition hover:border-white/30 hover:bg-white/10">
+              <button type="button" onClick={() => navigateToSection("categorias-de-produtos", 24)} className="rounded-full border border-white/15 bg-white/[0.06] px-5 py-3 text-xs font-bold text-white/90 backdrop-blur-md transition hover:border-white/30 hover:bg-white/10">
                 Explorar categorias
               </button>
             </div>
@@ -149,7 +151,8 @@ function Index() {
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-red">Ofertas especiais</p>
                 <h2 className="mt-1 flex items-center gap-2 text-lg font-extrabold text-foreground">
-                  <Flame className="size-4 text-accent-red" /> Promoção da semana
+                  <Flame className="size-4 text-accent-red" />
+                  <span key={activeSection === "ofertas-da-semana" ? `ofertas-${pulseKey}` : "ofertas"} className={activeSection === "ofertas-da-semana" ? "inline-block animate-section-spring-pulse" : "inline-block"}>Promoção da semana</span>
                 </h2>
               </div>
               <span className="pb-0.5 text-xs font-semibold text-muted-foreground">Deslize para ver</span>
@@ -196,7 +199,9 @@ function Index() {
             <div className="flex items-end justify-between px-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Escolha uma categoria</p>
-                <h2 className="mt-1 text-lg font-extrabold text-foreground">Encontre o seu favorito</h2>
+                <h2 className="mt-1 text-lg font-extrabold text-foreground">
+                  <span key={activeSection === "categorias-de-produtos" ? `categorias-${pulseKey}` : "categorias"} className={activeSection === "categorias-de-produtos" ? "inline-block animate-section-spring-pulse" : "inline-block"}>Encontre o seu favorito</span>
+                </h2>
               </div>
             </div>
             <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-5 pb-2">
@@ -205,10 +210,10 @@ function Index() {
                 const isActive = active === category.name;
                 return (
                   <button
-                    key={category.id}
-                    aria-pressed={isActive}
-                    onClick={() => refs.current[category.name]?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                    className={`flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card transition-colors ${
+                      key={category.id}
+                      aria-pressed={isActive}
+                      onClick={() => navigateToSection(`categoria-${category.id}`, 88)}
+                      className={`flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card transition-colors ${
                       isActive ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/70"
                     }`}
                   >
@@ -239,11 +244,11 @@ function Index() {
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-3 pl-14">
           {categories?.map((c) => (
             <button
-              key={c.id}
-              aria-pressed={active === c.name}
-              onClick={() => refs.current[c.name]?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
+            key={c.id}
+            aria-pressed={active === c.name}
+            onClick={() => navigateToSection(`categoria-${c.id}`, 88)}
+            className="relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          >
               {c.name}
             </button>
           ))}
@@ -254,7 +259,7 @@ function Index() {
         {loading ? (
           <div className="space-y-8">
             {(categories ?? []).map((c) => (
-              <section key={c.id} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20">
+              <section key={c.id} id={`categoria-${c.id}`} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20">
                 <div className="mb-3 flex items-baseline justify-between">
                   <Skeleton className="h-5 w-32" />
                   <Skeleton className="h-4 w-20" />
@@ -273,9 +278,11 @@ function Index() {
               const items = visibleProducts(c);
               if (!items.length) return null;
               return (
-                <section key={c.id} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20">
+                <section key={c.id} id={`categoria-${c.id}`} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20">
                   <div className="mb-3 flex items-baseline justify-between">
-                    <h2 className="text-base font-extrabold text-foreground">{c.name}</h2>
+                    <h2 className="text-base font-extrabold text-foreground">
+                      <span key={activeSection === `categoria-${c.id}` ? `${c.id}-${pulseKey}` : c.id} className={activeSection === `categoria-${c.id}` ? "inline-block animate-section-spring-pulse" : "inline-block"}>{c.name}</span>
+                    </h2>
                     <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
