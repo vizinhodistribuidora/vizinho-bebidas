@@ -95,6 +95,28 @@ export type OrderItem = {
   created_at: string;
 };
 
+export type CreditTransaction = {
+  id: string;
+  account_id: string;
+  order_id: string | null;
+  type: "debt" | "payment";
+  amount: number;
+  payment_method: "pix" | "credit_card" | "debit_card" | "cash" | null;
+  description: string | null;
+  created_at: string;
+};
+
+export type CreditAccount = {
+  id: string;
+  customer_name: string;
+  customer_whatsapp: string | null;
+  notes: string | null;
+  credit_limit: number | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type HoursMode = "auto" | "force_open" | "force_closed";
 
 export type OperatingDay = {
@@ -162,6 +184,8 @@ export type Database = {
       combo_items: TableShape<ComboItem>;
       orders: TableShape<Order>;
       order_items: TableShape<OrderItem>;
+      credit_accounts: TableShape<CreditAccount>;
+      credit_transactions: TableShape<CreditTransaction>;
       store_settings: TableShape<StoreSettings>;
     };
     Views: Record<string, never>;
@@ -207,9 +231,15 @@ export type Database = {
         Args: {
           p_items: { product_id: string; quantity: number; temperature: "cold" | "ambient" | "none"; unit_price: number }[];
           p_discount: number;
-          p_payment_method: "pix" | "dinheiro" | "cartao";
+          p_payment_method: "pix" | "credit_card" | "debit_card" | "cash" | "fiado";
           p_note: string | null;
+          p_account_id: string | null;
         };
+        Returns: string;
+        Export: false;
+      };
+      register_credit_payment: {
+        Args: { p_account_id: string; p_amount: number; p_payment_method: "pix" | "credit_card" | "debit_card" | "cash"; p_description: string | null };
         Returns: string;
         Export: false;
       };

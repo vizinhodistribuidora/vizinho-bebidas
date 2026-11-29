@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.credit_accounts, public.credit_transactions TO service_role;

@@ -1,0 +1,1 @@
+DROP FUNCTION public.register_physical_sale(jsonb, numeric, text, text);

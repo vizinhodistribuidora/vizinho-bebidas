@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.register_credit_payment(uuid,numeric,text,text) FROM PUBLIC, anon;

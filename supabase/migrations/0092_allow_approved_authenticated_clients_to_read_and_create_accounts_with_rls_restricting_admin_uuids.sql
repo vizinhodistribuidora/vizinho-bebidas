@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT ON TABLE public.credit_accounts TO authenticated;

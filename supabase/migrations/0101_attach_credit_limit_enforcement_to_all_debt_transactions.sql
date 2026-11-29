@@ -1,0 +1,1 @@
+CREATE TRIGGER credit_transactions_enforce_limit BEFORE INSERT ON public.credit_transactions FOR EACH ROW EXECUTE FUNCTION public.enforce_credit_limit();

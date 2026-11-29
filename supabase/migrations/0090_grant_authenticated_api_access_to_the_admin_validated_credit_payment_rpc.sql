@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.register_credit_payment(uuid,numeric,text,text) TO authenticated;

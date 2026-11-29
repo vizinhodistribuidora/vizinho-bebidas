@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.enforce_credit_limit() FROM PUBLIC, anon, authenticated;
