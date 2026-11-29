@@ -15,6 +15,8 @@ import appCss from "../styles.css?url";
 import { CartProvider } from "@/components/app/cart-context";
 import { SideNav } from "@/components/app/side-nav";
 import { CartBar } from "@/components/app/cart-bar";
+import { CartModal } from "@/components/app/cart-modal";
+import { CustomerProvider } from "@/components/app/customer-context";
 import { Toaster } from "@/components/ui/sonner";
 import { reportAppError } from "../lib/error-reporting";
 
@@ -76,6 +78,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const isAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
-  return <QueryClientProvider client={queryClient}><CartProvider><SideNav /><Outlet />{!isAdmin && <CartBar />}<Toaster /></CartProvider></QueryClientProvider>;
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isAdmin = pathname.startsWith("/admin");
+  return <QueryClientProvider client={queryClient}><CustomerProvider><CartProvider><SideNav /><Outlet />{!isAdmin && pathname !== "/checkout" && <CartBar />}{!isAdmin && <CartModal />}<Toaster /></CartProvider></CustomerProvider></QueryClientProvider>;
 }

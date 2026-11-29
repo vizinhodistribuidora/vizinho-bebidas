@@ -1,10 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
+import { supabase as client } from "@/integrations/supabase/client";
 
-const url = import.meta.env["VITE_SUPABASE_URL"];
-const key = import.meta.env["VITE_SUPABASE_ANON_KEY"];
-
-export const supabaseConfigured = Boolean(url && key);
-export const supabase = supabaseConfigured
-  ? createClient<Database>(url!, key!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
-  : null;
+export const supabaseConfigured = true;
+export const supabase = client;

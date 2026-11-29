@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.submit_checkout_order(text,text,text,text,text,numeric,numeric,text,jsonb) FROM PUBLIC, anon, authenticated;

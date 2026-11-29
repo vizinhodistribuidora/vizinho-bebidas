@@ -1,280 +1,142 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCart } from "@/components/app/cart-context";
+import { useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { CheckCircle, MapPin, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/lib/supabase";
+import { useCart } from "@/components/app/cart-context";
+import { useCustomer, addressText, emptyAddress, type SavedAddress } from "@/components/app/customer-context";
+import { AddressEditor } from "@/components/app/address-editor";
 import { useStoreSettings } from "@/hooks/use-store-settings";
-import {
-  isStoreOpen,
-  calculateDistanceKm,
-  fetchAddressViaCEP,
-  calculateDeliveryFee,
-  generateWhatsAppMessage,
-} from "@/lib/store-settings";
+import { supabase } from "@/lib/supabase";
 import { brl } from "@/lib/format";
+import { cartSummary } from "@/lib/cart";
+import { deliveryQuote } from "@/lib/checkout";
+import { geocodeAddress } from "@/lib/address";
+import { isStoreOpen } from "@/lib/store-settings";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { StoreStatusBadge } from "@/components/app/store-status-badge";
 
-type DeliveryMethod = "delivery" | "pickup";
-type PaymentMethod = "pix" | "card" | "cash";
-
-export const Route = createFileRoute("/checkout")({
-  head: () => ({
-    meta: [
-      { title: "Vizinho Distribuidora — Finalizar Pedido" },
-      { name: "description", content: "Resumo do pedido, cálculo de entrega e formas de pagamento" },
-      { property: "og:title", content: "Vizinho Distribuidora — Finalizar Pedido" },
-      { property: "og:description", content: "Resumo do pedido, cálculo de entrega e formas de pagamento" },
-      { property: "og:image", content: "/vizinho-logo.jpg" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: Checkout,
-});
+const schema = z.object({ name: z.string().trim().min(2, "Informe seu nome.").max(120), whatsapp: z.string().refine((v) => /^(55)?\d{10,11}$/.test(v.replace(/\D/g, "")), "Informe um WhatsApp com DDD."), delivery: z.enum(["delivery", "pickup"]), payment: z.enum(["pix", "card", "cash"]), change: z.string(), note: z.string().max(500) });
+type Values = z.infer<typeof schema>;
+export const Route = createFileRoute("/checkout")({ head: () => ({ meta: [{ title: "Finalizar pedido — Vizinho Distribuidora" }, { name: "description", content: "Escolha entrega e pagamento, sem login ou senha." }] }), component: Checkout });
 
 function Checkout() {
-  const { items, count, total, clear } = useCart();
-  const queryClient = useQueryClient();
-  const { data: storeSettings, isLoading: settingsLoading } = useStoreSettings();
-  const [customerName, setCustomerName] = useState("");
-  const [customerWhatsapp, setCustomerWhatsapp] = useState("");
-  const [cep, setCep] = useState("");
-  const [streetNumber, setStreetNumber] = useState("");
-  const [addressComplement, setAddressComplement] = useState("");
-  const [note, setNote] = useState("");
-  const [cashChangeFor, setCashChangeFor] = useState("");
-  const [selectedDeliveryMethod, setSelectedDeliveryMethod] = useState<DeliveryMethod>("delivery");
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>("pix");
-  const [viaCepError, setViaCepError] = useState<string | null>(null);
-  const [addressData, setAddressData] = useState<{ address: string; lat: number; lng: number } | null>(null);
+  const customer = useCustomer();
+  const cart = useCart();
+  const settingsQuery = useStoreSettings();
+  if (!customer.ready || !cart.ready || settingsQuery.isLoading) return <p className="p-6">Preparando seu pedido…</p>;
+  if (!settingsQuery.data) return <div className="p-6"><p>Não foi possível carregar as configurações da loja.</p><Button onClick={() => void settingsQuery.refetch()}>Tentar novamente</Button></div>;
+  return <CheckoutForm />;
+}
 
-  const cleanCep = cep.replace(/\D/g, "");
-  const cleanWhatsapp = customerWhatsapp.replace(/\D/g, "");
+function CheckoutForm() {
+  const { profile, save } = useCustomer();
+  const { items, total, clear, setOpen } = useCart();
+  const { data: settings } = useStoreSettings();
+  const availablePayments = (["pix", "card", "cash"] as const).filter((method) => settings?.payment_methods[method]?.enabled);
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: profile.name, whatsapp: profile.whatsapp, delivery: "delivery", payment: availablePayments[0] ?? "pix", change: "", note: "" } });
+  const values = form.watch();
+  const [addresses, setAddresses] = useState(profile.addresses);
+  const [selectedId, setSelectedId] = useState(profile.defaultAddressId ?? profile.addresses[0]?.id ?? null);
+  const [editing, setEditing] = useState<SavedAddress | null>(null);
+  const [receipt, setReceipt] = useState<{ code: string; url: string } | null>(null);
+  const request = useRef<{ fingerprint: string; id: string } | null>(null);
+  const busy = useRef(false);
+  const selectedAddress = addresses.find((a) => a.id === selectedId) ?? null;
+  const quote = settings ? deliveryQuote(settings, selectedAddress, total) : { fee: 0, available: false, message: "" };
+  const fee = values.delivery === "pickup" ? 0 : quote.fee;
+  const orderTotal = total + fee;
+  const open = settings ? isStoreOpen(settings.hours_mode, settings.operating_hours).isOpen : false;
+  const cashEnabled = values.payment === "cash" && settings?.payment_methods.cash.allow_change;
 
-  useEffect(() => {
-    if (cleanCep.length !== 8) {
-      setViaCepError(null);
-      setAddressData(null);
-      return;
-    }
-    let active = true;
-    void fetchAddressViaCEP(cleanCep).then((data) => {
-      if (!active) return;
-      if (data.error) {
-        setViaCepError(data.error);
-        setAddressData(null);
-      } else {
-        setViaCepError(null);
-        setAddressData({ address: data.address, lat: data.lat, lng: data.lng });
+  const finish = useMutation({
+    mutationFn: async (submitted: Values) => {
+      if (!supabase || !settings) throw new Error("Serviço indisponível.");
+      if (!items.length) throw new Error("Sua sacola está vazia.");
+      if (editing) throw new Error("Salve ou cancele a edição do endereço antes de finalizar.");
+      if (!open) throw new Error(settings.closed_message || "Loja fechada no momento.");
+      if (!availablePayments.includes(submitted.payment)) throw new Error("Escolha uma forma de pagamento habilitada.");
+      if (submitted.delivery === "pickup" && !settings.allow_pickup) throw new Error("Retirada indisponível.");
+      if (submitted.delivery === "delivery" && !selectedAddress) throw new Error("Adicione um endereço de entrega.");
+      let address = selectedAddress;
+      if (submitted.delivery === "delivery" && address && (address.lat == null || address.lng == null)) {
+        try { const point = await geocodeAddress(address); if (point) address = { ...address, ...point }; } catch { /* Manual checkout remains available with the disclosed fallback fee. */ }
       }
-    });
-    return () => { active = false; };
-  }, [cleanCep]);
-
-  const distanceKm = useMemo(() => {
-    if (!addressData || !storeSettings?.store_lat || !storeSettings?.store_lng) return 0;
-    return calculateDistanceKm(storeSettings.store_lat, storeSettings.store_lng, addressData.lat, addressData.lng);
-  }, [addressData, storeSettings?.store_lat, storeSettings?.store_lng]);
-
-  const deliveryCalc = useMemo(() => {
-    if (!addressData || distanceKm <= 0 || !storeSettings) return { fee: 0, withinRadius: false, message: "" };
-    return calculateDeliveryFee(distanceKm, storeSettings.delivery_tiers, storeSettings.max_delivery_radius_km);
-  }, [distanceKm, storeSettings]);
-
-  const { isOpen } = useMemo(() => {
-    if (!storeSettings) return { isOpen: true };
-    return isStoreOpen(storeSettings.hours_mode, storeSettings.operating_hours);
-  }, [storeSettings]);
-
-  const paymentMethods = storeSettings?.payment_methods;
-  const availablePaymentMethods = (["pix", "card", "cash"] as const).filter((method) => paymentMethods?.[method]?.enabled);
-  const selectedPayment = paymentMethods?.[selectedPaymentMethod];
-  const deliveryFee = selectedDeliveryMethod === "delivery" ? deliveryCalc.fee : 0;
-  const orderTotal = total + deliveryFee;
-
-  const customerAddress = [
-    addressData?.address,
-    streetNumber.trim() ? `nº ${streetNumber.trim()}` : "",
-    addressComplement.trim(),
-    cleanCep ? `CEP ${cleanCep}` : "",
-  ].filter(Boolean).join(", ");
-
-  const whatsappMessage = useMemo(() => {
-    if (!storeSettings || !items.length) return "";
-    const itemDetails = items.map((item) => {
-      const details = [
-        item.temperature === "cold" ? "Gelada" : item.temperature === "ambient" ? "Natural" : "Sem temperatura",
-        item.is_returnable ? (item.has_bottle ? "com casco" : "sem casco") : "",
-      ].filter(Boolean).join(", ");
-      return `${item.quantity}x ${item.name} (${details})`;
-    }).join("\n");
-    const changeLine = selectedPaymentMethod === "cash" && cashChangeFor ? `\n*Troco para: ${brl(Number(cashChangeFor))}*` : "";
-    return `*Pedido ${customerName.trim()}*\n*WhatsApp:* ${customerWhatsapp.trim()}\n*Recebimento:* ${selectedDeliveryMethod === "pickup" ? "Retirada na Loja" : customerAddress}\n\n*Itens:*\n${itemDetails}\n\n*Taxa de entrega: ${brl(deliveryFee)}*\n*Pagamento: ${selectedPayment?.label ?? selectedPaymentMethod}*${changeLine}${note.trim() ? `\n*Observação:* ${note.trim()}` : ""}\n\n*Total: ${brl(orderTotal)}*\n\nObrigado por comprar conosco!`;
-  }, [storeSettings, items, orderTotal, deliveryFee, selectedPaymentMethod, selectedPayment, note, cashChangeFor, customerName, customerWhatsapp, selectedDeliveryMethod, customerAddress]);
-
-  const { mutateAsync: saveOrder, isPending: isSavingOrder } = useMutation({
-    mutationFn: async () => {
-      if (!supabase) throw new Error("Supabase não configurado");
-      const { data, error } = await supabase.rpc("submit_checkout_order", {
-        p_customer_name: customerName.trim(),
-        p_customer_whatsapp: cleanWhatsapp,
-        p_customer_address: customerAddress,
-        p_delivery_method: selectedDeliveryMethod,
-        p_payment_method: selectedPaymentMethod,
-        p_delivery_fee: deliveryFee,
-        p_cash_change_for: selectedPaymentMethod === "cash" && cashChangeFor ? Number(cashChangeFor) : null,
-        p_note: note.trim() || null,
-        p_items: items.map((item) => ({
-          product_id: item.id,
-          product_name: item.name,
-          quantity: item.quantity,
-          unit_price: item.price,
-          temperature: item.temperature,
-          is_returnable: item.is_returnable,
-          has_bottle: item.has_bottle,
-        })),
-      });
-      if (error) throw error;
-      return data;
+      const finalQuote = deliveryQuote(settings, address, total);
+      if (submitted.delivery === "delivery" && !finalQuote.available) throw new Error(finalQuote.message);
+      const finalFee = submitted.delivery === "pickup" ? 0 : finalQuote.fee;
+      if (Math.abs(finalFee - fee) > 0.009) {
+        if (address) setAddresses((prev) => prev.map((a) => a.id === address.id ? address : a));
+        throw new Error("Localização encontrada e frete atualizado. Confira o total e finalize novamente.");
+      }
+      const change = cashEnabled && submitted.change ? Number(submitted.change.replace(",", ".")) : null;
+      if (change != null && (!Number.isFinite(change) || change < total + finalFee)) throw new Error("O troco deve ser para um valor igual ou maior que o total.");
+      const nextAddresses = address ? addresses.map((a) => a.id === address.id ? address : a) : addresses;
+      const stored = save({ ...profile, name: submitted.name, whatsapp: submitted.whatsapp, addresses: nextAddresses, defaultAddressId: selectedId ?? profile.defaultAddressId });
+      if (!stored) toast.warning("O navegador bloqueou o salvamento local. Seu pedido pode continuar normalmente.");
+      const payload = {
+        p_customer: { name: submitted.name, whatsapp: submitted.whatsapp.replace(/\D/g, ""), device_id: profile.deviceId },
+        p_address: submitted.delivery === "delivery" && address ? { ...address } : null,
+        p_delivery_method: submitted.delivery, p_payment_method: submitted.payment,
+        p_cash_change_for: change, p_note: submitted.note.trim() || null,
+        p_items: items.map((item) => ({ product_id: item.id, quantity: item.quantity, unit_price: item.price, temperature: item.temperature, has_bottle: item.has_bottle })),
+      };
+      const fingerprint = JSON.stringify(payload);
+      if (request.current?.fingerprint !== fingerprint) {
+        let id = crypto.randomUUID();
+        try {
+          const previous = JSON.parse(localStorage.getItem("vizinho-checkout-request") ?? "null") as { fingerprint?: string; id?: string } | null;
+          if (previous?.fingerprint === fingerprint && previous.id) id = previous.id as typeof id;
+          localStorage.setItem("vizinho-checkout-request", JSON.stringify({ fingerprint, id }));
+        } catch { /* Request identity still survives retries during this session. */ }
+        request.current = { fingerprint, id };
+      }
+      const { data, error } = await supabase.rpc("submit_app_order", { ...payload, p_request_id: request.current.id });
+      if (error) throw new Error(error.message);
+      if (!data?.code) throw new Error("Resposta do pedido inválida. Tente novamente sem alterar a sacola.");
+      const payment = settings.payment_methods[submitted.payment];
+      const message = `*Pedido ${data.code} — Vizinho Distribuidora*\n\n*Cliente:* ${submitted.name}\n*WhatsApp:* ${submitted.whatsapp}\n*Recebimento:* ${submitted.delivery === "pickup" ? `Retirada na loja${settings.store_address ? ` — ${settings.store_address}` : ""}` : addressText(address!)}\n\n*Itens:*\n${cartSummary(items)}\n\n*Subtotal:* ${brl(data.total - data.delivery_fee)}\n*Entrega:* ${brl(data.delivery_fee)}\n*Total:* ${brl(data.total)}\n*Pagamento:* ${payment.label}${change != null ? `\n*Troco para:* ${brl(change)}` : ""}${payment.note ? `\n${payment.note}` : ""}${submitted.note.trim() ? `\n*Observação:* ${submitted.note.trim()}` : ""}\n\nPedido registrado. Aguardo confirmação da loja.`;
+      return { code: data.code, url: `https://wa.me/5532991539918?text=${encodeURIComponent(message)}` };
     },
-    onSuccess: (orderCode) => {
-      toast.success(`Pedido ${orderCode} salvo com sucesso!`);
-      void queryClient.invalidateQueries({ queryKey: ["orders"] });
-      clear();
-      const phone = storeSettings?.whatsapp_number.replace(/\D/g, "") ?? "";
-      if (phone) {
-        const whatsappWindow = window.open("about:blank", "_blank");
-        if (whatsappWindow) {
-          whatsappWindow.opener = null;
-          whatsappWindow.location.href = `https://wa.me/${phone.startsWith("55") ? phone : `55${phone}`}?text=${encodeURIComponent(whatsappMessage)}`;
-        }
-      } else toast.error("Pedido salvo, mas o WhatsApp da loja ainda não está configurado.");
-    },
-    onError: (error: Error) => toast.error(`Não foi possível salvar o pedido. ${error.message || ""}`),
+    onError: (error) => toast.error(error.message),
   });
 
-  const handleFinishOrder = async () => {
-    if (count === 0) return toast.error("Carrinho vazio");
-    if (customerName.trim().length < 2) return toast.error("Informe seu nome.");
-    if (cleanWhatsapp.length < 10 || cleanWhatsapp.length > 13) return toast.error("Informe um WhatsApp válido.");
-    if (selectedDeliveryMethod === "delivery" && (!addressData || !streetNumber.trim())) return toast.error("Informe um CEP válido e o número do endereço.");
-    if (selectedDeliveryMethod === "delivery" && !deliveryCalc.withinRadius) return toast.error(`Entrega não disponível. ${deliveryCalc.message || "Confira o CEP ou escolha retirada."}`);
-    if (!isOpen) return toast.error(`Loja fechada no momento. ${storeSettings?.closed_message || "Confira nosso horário de atendimento."}`);
-    if (availablePaymentMethods.length === 0) return toast.error("Nenhuma forma de pagamento está disponível no momento.");
-    if (!availablePaymentMethods.includes(selectedPaymentMethod)) return toast.error("Selecione uma forma de pagamento disponível.");
-    await saveOrder();
-    return undefined;
-  };
+  const submit = form.handleSubmit(async (submitted) => {
+    if (busy.current) return;
+    busy.current = true;
+    // Reserve a window during the user gesture so the async save does not trigger a popup blocker.
+    const popup = window.open("about:blank", "_blank");
+    if (popup) popup.opener = null;
+    try {
+      const result = await finish.mutateAsync(submitted);
+      setReceipt(result);
+      clear();
+      try { localStorage.removeItem("vizinho-checkout-request"); } catch { /* Optional cleanup. */ }
+      if (popup) popup.location.href = result.url;
+      toast.success(`Pedido ${result.code} registrado! Envie a mensagem no WhatsApp.`);
+    } catch { popup?.close(); } finally { busy.current = false; }
+  });
 
-  if (settingsLoading) {
-    return <div className="flex min-h-screen items-center justify-center p-4"><p className="text-sm text-muted-foreground">Carregando configurações da loja…</p></div>;
-  }
-
-  return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="mb-6">
-        <h1 className="mb-2 text-2xl font-extrabold text-foreground">Finalizar Pedido</h1>
-        <StoreStatusBadge />
-        {!isOpen && <p className="mt-2 text-sm text-accent-red">{storeSettings?.closed_message || "Estamos fechados no momento."}</p>}
-      </div>
-
-      <div className="mb-6 rounded-[10px] border border-border bg-card p-5 shadow-card">
-        <h2 className="mb-4 text-lg font-bold text-foreground">Seus dados</h2>
-        <div className="space-y-4">
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-foreground">Nome</label>
-            <Input value={customerName} onChange={(event) => setCustomerName(event.target.value)} autoComplete="name" maxLength={120} placeholder="Seu nome" />
-          </div>
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-foreground">WhatsApp</label>
-            <Input value={customerWhatsapp} onChange={(event) => setCustomerWhatsapp(event.target.value)} autoComplete="tel" inputMode="tel" maxLength={20} placeholder="(11) 99999-9999" />
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-6 rounded-[10px] border border-border bg-card p-5 shadow-card">
-        <h2 className="mb-4 text-lg font-bold text-foreground">Entrega ou retirada</h2>
-        <div className="space-y-4">
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-foreground">Tipo de recebimento</label>
-            <Select value={selectedDeliveryMethod} onValueChange={(value) => setSelectedDeliveryMethod(value as DeliveryMethod)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Selecione" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="delivery">Entrega a domicílio</SelectItem>
-                {(storeSettings?.allow_pickup ?? true) && <SelectItem value="pickup">Retirada no balcão</SelectItem>}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {selectedDeliveryMethod === "delivery" && <>
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-foreground">CEP de entrega</label>
-              <Input value={cep} onChange={(event) => setCep(event.target.value)} placeholder="00000-000" maxLength={9} inputMode="numeric" />
-              {viaCepError && <p className="mt-1 text-xs text-accent-red">{viaCepError}</p>}
-            </div>
-            {addressData && <p className="text-sm text-muted-foreground">{addressData.address}<span className="ml-2 text-xs">Distância estimada: {distanceKm.toFixed(1)} km</span></p>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-foreground">Número</label>
-                <Input value={streetNumber} onChange={(event) => setStreetNumber(event.target.value)} maxLength={20} placeholder="Número" />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-foreground">Complemento (opcional)</label>
-                <Input value={addressComplement} onChange={(event) => setAddressComplement(event.target.value)} maxLength={120} placeholder="Apto, bloco…" />
-              </div>
-            </div>
-          </>}
-
-          {selectedDeliveryMethod === "delivery" && addressData && <div className="rounded-[8px] border border-border bg-background p-3">
-            {deliveryCalc.withinRadius ? <p className="text-xs text-muted-foreground">Taxa de entrega: <span className="font-bold">{brl(deliveryCalc.fee)}</span></p> : <p className="text-xs text-accent-red">{deliveryCalc.message || "Entrega não disponível para este endereço."}</p>}
-            {storeSettings?.free_shipping_min_order && total < storeSettings.free_shipping_min_order && <p className="mt-1 text-xs text-muted-foreground">Faltam {brl(storeSettings.free_shipping_min_order - total)} para frete grátis.</p>}
-          </div>}
-        </div>
-      </div>
-
-      <div className="mb-6 rounded-[10px] border border-border bg-card p-5 shadow-card">
-        <h2 className="mb-4 text-lg font-bold text-foreground">Pagamento</h2>
-        {availablePaymentMethods.length > 0 ? <div className="grid gap-2 sm:grid-cols-3">
-          {availablePaymentMethods.map((method) => {
-            const config = paymentMethods?.[method];
-            return <button key={method} type="button" onClick={() => setSelectedPaymentMethod(method)} aria-pressed={selectedPaymentMethod === method} className={`rounded-[8px] border px-3 py-3 text-sm font-semibold ${selectedPaymentMethod === method ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground"}`}>
-              {config?.label ?? method}
-            </button>;
-          })}
-        </div> : <p className="text-sm text-muted-foreground">Nenhuma forma de pagamento está habilitada.</p>}
-        {selectedPaymentMethod === "cash" && paymentMethods?.cash?.allow_change && <div className="mt-4">
-          <label className="mb-2 block text-sm font-semibold text-foreground">Troco para quanto? (opcional)</label>
-          <Input type="number" min={orderTotal} step="0.01" value={cashChangeFor} onChange={(event) => setCashChangeFor(event.target.value)} placeholder="Ex: 100,00" />
-        </div>}
-      </div>
-
-      <div className="mb-6 rounded-[10px] border border-border bg-card p-5 shadow-card">
-        <h2 className="mb-4 text-lg font-bold text-foreground">Resumo do pedido</h2>
-        <div className="space-y-2">
-          {items.map((item, index) => <div key={`${item.id}-${item.temperature}-${item.has_bottle}-${index}`} className="flex justify-between gap-2 text-sm">
-            <span>{item.quantity}x {item.name}{item.temperature === "cold" ? " · Gelada" : item.temperature === "ambient" ? " · Natural" : ""}{item.is_returnable ? item.has_bottle ? " · Com casco" : " · +casco" : ""}</span>
-            <span className="shrink-0 font-semibold">{brl(item.price * item.quantity)}</span>
-          </div>)}
-          <div className="flex justify-between border-t border-border pt-2 text-sm"><span>Subtotal</span><span>{brl(total)}</span></div>
-          <div className="flex justify-between text-sm"><span>Entrega</span><span>{brl(deliveryFee)}</span></div>
-          <div className="flex justify-between text-base font-extrabold"><span>Total</span><span>{brl(orderTotal)}</span></div>
-        </div>
-        <div className="mt-4">
-          <label className="mb-2 block text-sm font-semibold text-foreground">Observação (opcional)</label>
-          <Input value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} placeholder="Alguma instrução para o pedido?" />
-        </div>
-      </div>
-
-      <div className="flex gap-3">
-        <Link to="/" className="flex-1"><Button type="button" variant="outline" className="w-full">Continuar comprando</Button></Link>
-        <Button type="button" onClick={handleFinishOrder} disabled={isSavingOrder || count === 0} className="flex-1">
-          {isSavingOrder ? "Finalizando…" : "Finalizar Pedido"}
-        </Button>
-      </div>
+  if (receipt) return <main className="mx-auto max-w-xl space-y-5 p-5 py-12"><CheckCircle className="size-12 text-foreground" /><h1 className="text-2xl font-extrabold">Pedido {receipt.code} registrado!</h1><p className="text-sm text-muted-foreground">Agora envie a mensagem no WhatsApp para a loja confirmar seu pedido. Se a janela não abriu, use o botão abaixo.</p><Button asChild className="w-full"><a href={receipt.url} target="_blank" rel="noopener noreferrer">Enviar pedido pelo WhatsApp</a></Button><Button asChild variant="outline" className="w-full"><Link to="/">Voltar à loja</Link></Button></main>;
+  if (!items.length) return <main className="mx-auto max-w-xl space-y-4 p-6"><h1 className="text-2xl font-bold">Sua sacola está vazia</h1><Button asChild><Link to="/">Escolher produtos</Link></Button></main>;
+  return <main className="mx-auto min-h-screen max-w-2xl p-4 pb-12"><header className="mb-5"><h1 className="text-2xl font-extrabold">Finalizar pedido</h1><p className="my-2 text-sm text-muted-foreground">Sem login, sem senha. É só conferir e pedir.</p><StoreStatusBadge />{!open && <p className="mt-2 text-sm text-accent-red">{settings?.closed_message}</p>}</header>
+    <div className="space-y-4">
+      <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Seus dados</h2><label className="block text-sm">Nome<Input {...form.register("name")} maxLength={120} autoComplete="name" />{form.formState.errors.name && <span className="text-xs text-accent-red">{form.formState.errors.name.message}</span>}</label><label className="block text-sm">WhatsApp<Input {...form.register("whatsapp")} maxLength={20} inputMode="tel" autoComplete="tel" placeholder="(32) 99999-9999" />{form.formState.errors.whatsapp && <span className="text-xs text-accent-red">{form.formState.errors.whatsapp.message}</span>}</label><p className="text-xs text-muted-foreground">Salvos neste dispositivo para facilitar seus próximos pedidos.</p></section>
+      <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Entrega ou retirada</h2><div className="flex gap-2"><Button type="button" variant={values.delivery === "delivery" ? "default" : "outline"} onClick={() => form.setValue("delivery", "delivery")}>Entrega</Button>{settings?.allow_pickup && <Button type="button" variant={values.delivery === "pickup" ? "default" : "outline"} onClick={() => form.setValue("delivery", "pickup")}>Retirada na loja</Button>}</div>
+        {values.delivery === "pickup" ? <p className="text-sm text-muted-foreground">Sem taxa de entrega. {settings?.store_address || "Combine a retirada com a loja pelo WhatsApp."}</p> : <>
+          {addresses.map((address) => <div key={address.id} className={`rounded-[8px] border p-3 ${selectedId === address.id ? "border-primary bg-primary/10" : ""}`}><label className="flex cursor-pointer items-start gap-2 text-sm"><input type="radio" name="saved-address" checked={selectedId === address.id} onChange={() => setSelectedId(address.id)} className="mt-1" /><span><strong>{address.label || "Endereço"}</strong><span className="block text-xs text-muted-foreground">{addressText(address)}</span></span></label><Button type="button" variant="ghost" size="sm" onClick={() => setEditing(address)}><Pencil className="mr-1 size-3" />Editar</Button></div>)}
+          {!editing && <Button type="button" variant="outline" className="w-full" onClick={() => setEditing(emptyAddress())}><Plus className="mr-2 size-4" />{addresses.length ? "Novo endereço" : "Adicionar endereço / usar localização"}</Button>}
+          {editing && <div><AddressEditor key={editing.id} initial={editing} onCancel={() => setEditing(null)} onSave={(address) => { setAddresses((prev) => [...prev.filter((a) => a.id !== address.id), address]); setSelectedId(address.id); setEditing(null); }} /></div>}
+          {selectedAddress && <div className="rounded-[8px] bg-background p-3 text-xs"><p className={quote.available ? "text-muted-foreground" : "text-accent-red"}><MapPin className="mr-1 inline size-3" />{quote.message}</p><p className="mt-1 font-bold">Entrega: {brl(fee)}</p></div>}
+        </>}
+      </section>
+      <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Pagamento</h2><div className="flex flex-wrap gap-2">{availablePayments.map((method) => <Button key={method} type="button" variant={values.payment === method ? "default" : "outline"} aria-pressed={values.payment === method} onClick={() => form.setValue("payment", method)}>{settings?.payment_methods[method].label}</Button>)}</div>{!availablePayments.length && <p className="text-sm text-accent-red">Nenhum pagamento habilitado no momento.</p>}<p className="text-xs text-muted-foreground">{settings?.payment_methods[values.payment]?.note}</p>{cashEnabled && <label className="block text-sm">Troco para (opcional)<Input {...form.register("change")} inputMode="decimal" placeholder="Ex.: 100,00" /></label>}</section>
+      <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><div className="flex items-center justify-between"><h2 className="font-bold">Resumo</h2><Button type="button" size="sm" variant="ghost" onClick={() => setOpen(true)}>Editar sacola</Button></div><p className="whitespace-pre-line text-sm leading-relaxed">{cartSummary(items)}</p><div className="space-y-1 border-t pt-3 text-sm"><p className="flex justify-between"><span>Subtotal</span><span>{brl(total)}</span></p><p className="flex justify-between"><span>Entrega</span><span>{brl(fee)}</span></p><p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(orderTotal)}</span></p></div><label className="block text-sm">Observações (opcional)<Input {...form.register("note")} maxLength={500} placeholder="Referência, instruções para entrega…" /></label></section>
+      <Button type="button" onClick={() => void submit()} className="w-full" disabled={finish.isPending || !open || !availablePayments.length}>{finish.isPending ? "Registrando pedido…" : "Finalizar e enviar pelo WhatsApp"}</Button><p className="text-center text-xs text-muted-foreground">O pedido é salvo antes de abrir o WhatsApp. A loja confirma disponibilidade e entrega na conversa.</p><Button asChild variant="outline" className="w-full"><Link to="/">Continuar comprando</Link></Button>
     </div>
-  );
+  </main>;
 }

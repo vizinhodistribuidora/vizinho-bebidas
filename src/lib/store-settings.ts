@@ -95,37 +95,26 @@ export function isStoreOpen(
   currentTime?: Date
 ): StoreStatus {
   const now = currentTime ?? new Date();
-  const timeInMinutes = now.getHours() * 60 + now.getMinutes();
-
-  if (mode === "force_open") {
-    return { isOpen: true, openTimeDisplay: "Agora", closeTimeDisplay: "Forçado", modeDisplay: "Forçar Aberto" };
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const weekday = parts.find((part) => part.type === "weekday")?.value ?? "Sun";
+  const currentDay = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday);
+  const timeInMinutes = Number(parts.find((part) => part.type === "hour")?.value) * 60 + Number(parts.find((part) => part.type === "minute")?.value);
+  if (mode === "force_open") return { isOpen: true, openTimeDisplay: "Agora", closeTimeDisplay: "Forçado", modeDisplay: "Forçar Aberto" };
+  if (mode === "force_closed") return { isOpen: false, openTimeDisplay: "—", closeTimeDisplay: "Forçado", modeDisplay: "Forçar Fechado" };
+  const today = operatingHours.find((day) => day.day === currentDay);
+  const previous = operatingHours.find((day) => day.day === (currentDay + 6) % 7);
+  let isOpen = false;
+  if (today?.is_open) {
+    const start = parseTimeToMinutes(today.open_time);
+    const end = parseTimeToMinutes(today.close_time);
+    isOpen = end > start ? timeInMinutes >= start && timeInMinutes < end : timeInMinutes >= start;
   }
-  if (mode === "force_closed") {
-    return { isOpen: false, openTimeDisplay: "—", closeTimeDisplay: "Forçado", modeDisplay: "Forçar Fechado" };
+  if (previous?.is_open) {
+    const start = parseTimeToMinutes(previous.open_time);
+    const end = parseTimeToMinutes(previous.close_time);
+    if (end <= start && timeInMinutes < end) isOpen = true;
   }
-
-  const currentDay = now.getDay();
-  const dayConfig = operatingHours.find((d) => d.day === currentDay);
-
-  if (!dayConfig || !dayConfig.is_open) {
-    return { isOpen: false, openTimeDisplay: "—", closeTimeDisplay: "—", modeDisplay: "Automático" };
-  }
-
-  const openTime = parseTimeToMinutes(dayConfig.open_time);
-  const closeTime = parseTimeToMinutes(dayConfig.close_time);
-
-  // Virada de madrugada: close < open significa que fecha no dia seguinte.
-  const isOpen =
-    closeTime > openTime
-      ? timeInMinutes >= openTime && timeInMinutes < closeTime
-      : timeInMinutes >= openTime || timeInMinutes < closeTime;
-
-  return {
-    isOpen,
-    openTimeDisplay: dayConfig.open_time,
-    closeTimeDisplay: dayConfig.close_time,
-    modeDisplay: "Automático",
-  };
+  return { isOpen, openTimeDisplay: today?.open_time ?? "—", closeTimeDisplay: today?.close_time ?? "—", modeDisplay: "Automático" };
 }
 
 /**
@@ -140,47 +129,6 @@ export function calculateDistanceKm(lat1: number, lng1: number, lat2: number, ln
     Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
-}
-
-export type ViaCepResult = {
-  address: string;
-  lat: number;
-  lng: number;
-  error?: string;
-};
-
-/**
- * Busca endereço via ViaCEP. Não retorna coordenadas reais (ViaCEP não fornece),
- * então usa coordenadas aproximadas como fallback para não travar o checkout.
- */
-export async function fetchAddressViaCEP(cep: string): Promise<ViaCepResult> {
-  const cleanCep = cep.replace(/\D/g, "");
-  if (cleanCep.length !== 8) {
-    return { address: "", lat: 0, lng: 0, error: "CEP inválido" };
-  }
-  try {
-    const response = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
-    if (!response.ok) {
-      return { address: "", lat: 0, lng: 0, error: "Erro ao consultar ViaCEP" };
-    }
-    const data = (await response.json()) as {
-      erro?: boolean;
-      logradouro?: string;
-      bairro?: string;
-      localidade?: string;
-      uf?: string;
-    };
-    if (data.erro) {
-      return { address: "", lat: 0, lng: 0, error: "CEP não encontrado" };
-    }
-    const address = data.logradouro
-      ? `${data.logradouro}, ${data.bairro ?? ""} - ${data.localidade ?? ""}/${data.uf ?? ""}`
-      : `${data.localidade ?? ""}/${data.uf ?? ""}`;
-    // Fallback de coordenadas (centro aproximado) — geocoding real pode ser integrado depois.
-    return { address, lat: DEFAULT_STORE_SETTINGS.store_lat, lng: DEFAULT_STORE_SETTINGS.store_lng };
-  } catch {
-    return { address: "", lat: 0, lng: 0, error: "Não foi possível conectar ao ViaCEP" };
-  }
 }
 
 export type DeliveryFeeResult = {

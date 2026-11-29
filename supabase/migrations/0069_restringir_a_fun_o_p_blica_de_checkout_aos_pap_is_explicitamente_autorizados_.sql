@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.submit_app_order(uuid,jsonb,jsonb,text,text,numeric,text,jsonb) FROM PUBLIC;

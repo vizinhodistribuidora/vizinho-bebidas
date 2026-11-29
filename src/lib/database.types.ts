@@ -166,6 +166,20 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      submit_app_order: {
+        Args: {
+          p_request_id: string;
+          p_customer: { name: string; whatsapp: string; device_id: string };
+          p_address: { [key: string]: string | number | null } | null;
+          p_delivery_method: "delivery" | "pickup";
+          p_payment_method: "pix" | "card" | "cash";
+          p_cash_change_for: number | null;
+          p_note: string | null;
+          p_items: { product_id: string; quantity: number; unit_price: number; temperature: "cold" | "ambient" | "none"; has_bottle: boolean }[];
+        };
+        Returns: { code: string; total: number; delivery_fee: number };
+        Export: false;
+      };
       submit_checkout_order: {
         Args: {
           p_customer_name: string;
