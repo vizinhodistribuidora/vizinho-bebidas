@@ -95,5 +95,28 @@ export function useInventory() {
     onSuccess: (saved) => queryClient.setQueryData<Product[]>(["admin-products"], (items) => items?.map((item) => item.id === saved.id ? saved : item)),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["admin-products"] }),
   });
-  return { categories, products, saveProduct, updateProduct };
+  const searchProductPhoto = useMutation({
+    mutationFn: async ({ product, category }: { product: Product; category: string }) => {
+      const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>("buscar-foto-produto", {
+        body: { product: { id: product.id, nome: product.name, volume: product.volume_label, categoria: category } },
+      });
+      if (error) {
+        const response = (error as Error & { context?: Response }).context;
+        if (response) {
+          const details = await response.clone().json().catch(() => null) as { error?: string } | null;
+          throw new Error(details?.error ?? error.message);
+        }
+        throw error;
+      }
+      if (!data?.url) throw new Error(data?.error ?? "Nenhuma foto adequada foi encontrada.");
+      const { data: saved, error: updateError } = await supabase.from("products").update({ image_url: data.url }).eq("id", product.id).select("*").single();
+      if (updateError) throw updateError;
+      return saved;
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData<Product[]>(["admin-products"], (items) => items?.map((item) => item.id === saved.id ? saved : item));
+      void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+    },
+  });
+  return { categories, products, saveProduct, updateProduct, searchProductPhoto };
 }

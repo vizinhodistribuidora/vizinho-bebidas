@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, Minus, PackagePlus, Pencil, Plus, Search } from "lucide-react";
+import { AlertTriangle, ImagePlus, Minus, PackagePlus, Pencil, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,12 +12,13 @@ import { supabaseConfigured } from "@/lib/supabase";
 import { toast } from "sonner";
 
 export function InventoryList() {
-  const { categories, products, updateProduct } = useInventory();
+  const { categories, products, updateProduct, searchProductPhoto } = useInventory();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [editing, setEditing] = useState<Product>();
   const [formOpen, setFormOpen] = useState(false);
   const [pending, setPending] = useState<Record<string, boolean>>({});
+  const [photoBatch, setPhotoBatch] = useState<{ current: number; total: number; failed: number } | null>(null);
   const categoryItems = categories.data ?? [];
   const visible = useMemo(() => (products.data ?? []).filter((product) => {
     const category = categoryItems.find((item) => item.id === product.category_id);
@@ -35,6 +36,41 @@ export function InventoryList() {
       setPending((state) => ({ ...state, [`${product.id}-${field}`]: false }));
     }
   };
+
+  const findPhoto = async (product: Product, quiet = false) => {
+    const category = categoryItems.find((item) => item.id === product.category_id)?.name ?? "";
+    try {
+      await searchProductPhoto.mutateAsync({ product, category });
+      if (!quiet) toast.success(`Foto atualizada: ${product.name}`);
+      return true;
+    } catch (error) {
+      if (!quiet) toast.error(`${product.name}: ${error instanceof Error ? error.message : "não foi possível buscar a foto."}`);
+      return false;
+    }
+  };
+
+  const findMissingPhotos = async () => {
+    const missing = (products.data ?? []).filter((product) => !product.image_url?.trim());
+    if (!missing.length) {
+      toast.info("Todos os produtos já têm foto.");
+      return;
+    }
+    setPhotoBatch({ current: 0, total: missing.length, failed: 0 });
+    let failed = 0;
+    try {
+      for (let index = 0; index < missing.length; index += 1) {
+        const found = await findPhoto(missing[index], true);
+        if (!found) failed += 1;
+        setPhotoBatch({ current: index + 1, total: missing.length, failed });
+        if (index < missing.length - 1) await new Promise((resolve) => window.setTimeout(resolve, 1200));
+      }
+    } finally {
+      setPhotoBatch(null);
+    }
+    const successful = missing.length - failed;
+    toast.success(`Lote concluído: ${successful} foto(s) atualizada(s), ${failed} sem foto.`);
+  };
+
   const controls = (product: Product, field: "stock_ambient" | "stock_cold", label: string) => {
     const low = product[field] <= product.low_stock_alert;
     const busy = pending[`${product.id}-${field}`] ?? false;
@@ -46,14 +82,16 @@ export function InventoryList() {
   if (categories.isError || products.isError) return <div className="rounded-[10px] border border-border bg-card p-5 text-sm"><p className="font-bold">Não foi possível carregar o estoque.</p><p className="mt-1 text-muted-foreground">Aplique a migration de produtos e categorias no Supabase e tente novamente.</p><Button className="mt-3" variant="outline" onClick={() => { void categories.refetch(); void products.refetch(); }}>Tentar novamente</Button></div>;
 
   return <section>
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold">Estoque <span className="text-sm font-semibold text-muted-foreground">({products.data?.length ?? 0})</span></h2><p className="text-xs text-muted-foreground">Gerencie produtos e quantidades disponíveis.</p></div><Button onClick={() => { setEditing(undefined); setFormOpen(true); }}><PackagePlus className="size-4" /> Novo Produto</Button></div>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold">Estoque <span className="text-sm font-semibold text-muted-foreground">({products.data?.length ?? 0})</span></h2><p className="text-xs text-muted-foreground">Gerencie produtos e quantidades disponíveis.</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void findMissingPhotos()} disabled={photoBatch !== null}><ImagePlus className="size-4" /> {photoBatch ? "Buscando fotos…" : "Buscar Fotos em Lote"}</Button><Button onClick={() => { setEditing(undefined); setFormOpen(true); }}><PackagePlus className="size-4" /> Novo Produto</Button></div></div>
+    {photoBatch && <div className="mb-4 rounded-[10px] border border-border bg-card p-3" aria-live="polite"><div className="flex justify-between gap-3 text-xs"><span className="font-semibold">Buscando fotos… {photoBatch.current} de {photoBatch.total}</span><span className="text-muted-foreground">{photoBatch.failed} sem resultado</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${photoBatch.total ? (photoBatch.current / photoBatch.total) * 100 : 0}%` }} /></div></div>}
     <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_220px]"><label className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" aria-label="Buscar produto" placeholder="Buscar por nome" value={search} onChange={(event) => setSearch(event.target.value)} /></label><Select value={categoryFilter} onValueChange={setCategoryFilter}><SelectTrigger aria-label="Filtrar categoria"><SelectValue placeholder="Todas as categorias" /></SelectTrigger><SelectContent><SelectItem value="all">Todas as categorias</SelectItem>{categoryItems.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent></Select></div>
     {visible.length === 0 ? <div className="rounded-[10px] border border-border bg-card p-8 text-center"><PackagePlus className="mx-auto mb-2 size-6 text-muted-foreground" /><p className="text-sm font-semibold">{products.data?.length ? "Nenhum produto encontrado." : "Seu estoque está vazio."}</p><p className="mt-1 text-xs text-muted-foreground">Cadastre um produto ou ajuste os filtros.</p></div> : <div className="space-y-2">{visible.map((product) => {
       const category = categoryItems.find((item) => item.id === product.category_id)!;
+      const photoBusy = searchProductPhoto.isPending && searchProductPhoto.variables?.product.id === product.id;
       return <article key={product.id} className="grid gap-3 rounded-[10px] border border-border bg-card p-3 shadow-card sm:grid-cols-[56px_minmax(0,1fr)_auto] sm:items-center">
         {product.image_url ? <img src={product.image_url} alt="" loading="lazy" className="size-14 rounded-[8px] object-cover" /> : <div className="flex size-14 items-center justify-center rounded-[8px] bg-muted text-muted-foreground"><PackagePlus className="size-5" /></div>}
         <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-bold">{product.name}</p><span className={`rounded-[6px] px-2 py-0.5 text-[10px] font-bold ${product.is_active ? "bg-primary/30 text-foreground" : "bg-muted text-muted-foreground"}`}>{product.is_active ? "Ativo" : "Pausado"}</span></div><p className="text-xs text-muted-foreground">{category.name} · {brl(product.promo_price ?? product.price)}{product.promo_price !== null && <span className="ml-1 line-through">{brl(product.price)}</span>}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{product.temperature_mode === "dual" && controls(product, "stock_ambient", "Geral")}{product.temperature_mode !== "none" && controls(product, "stock_cold", "Gelado")}{product.temperature_mode === "none" && controls(product, "stock_ambient", "Estoque")}</div></div>
-        <div className="flex items-center justify-end gap-3"><label className="flex items-center gap-2 text-xs font-semibold">{product.is_active ? "Ativo" : "Pausado"}<Switch checked={product.is_active} aria-label={`${product.is_active ? "Pausar" : "Ativar"} ${product.name}`} disabled={updateProduct.isPending} onCheckedChange={(checked) => updateProduct.mutate({ id: product.id, changes: { is_active: checked } })} /></label><Button variant="outline" size="icon" aria-label={`Editar ${product.name}`} onClick={() => { setEditing(product); setFormOpen(true); }}><Pencil /></Button></div>
+        <div className="flex items-center justify-end gap-2"><label className="flex items-center gap-2 text-xs font-semibold">{product.is_active ? "Ativo" : "Pausado"}<Switch checked={product.is_active} aria-label={`${product.is_active ? "Pausar" : "Ativar"} ${product.name}`} disabled={updateProduct.isPending} onCheckedChange={(checked) => updateProduct.mutate({ id: product.id, changes: { is_active: checked } })} /></label><Button variant="outline" size="icon" aria-label={`${product.image_url ? "Buscar outra foto de" : "Buscar foto de"} ${product.name}`} title={product.image_url ? "Buscar outra foto" : "Buscar foto"} disabled={photoBusy || photoBatch !== null} onClick={() => void findPhoto(product)}><ImagePlus className="size-4" /></Button><Button variant="outline" size="icon" aria-label={`Editar ${product.name}`} onClick={() => { setEditing(product); setFormOpen(true); }}><Pencil /></Button></div>
       </article>;
     })}</div>}
     <ProductFormDialog open={formOpen} onOpenChange={setFormOpen} {...(editing ? { product: editing } : {})} categories={categoryItems} />
