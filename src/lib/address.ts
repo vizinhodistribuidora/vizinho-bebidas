@@ -18,10 +18,25 @@ export async function locateAddress(): Promise<Partial<SavedAddress>> {
   if (!navigator.geolocation) throw new Error("GPS não disponível. Use o CEP ou preencha manualmente.");
   const position = await new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error("Localização não autorizada ou indisponível. Use o CEP ou preencha manualmente.")), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }));
   const { latitude: lat, longitude: lng } = position.coords;
-  const data = await getJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=pt-BR`) as { address?: { road?: string; pedestrian?: string; house_number?: string; suburb?: string; neighbourhood?: string; city_district?: string; city?: string; town?: string; village?: string; postcode?: string; "ISO3166-2-lvl4"?: string } };
+  const data = await getJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=pt-BR`) as { address?: { road?: string; pedestrian?: string; house_number?: string; neighbourhood?: string; quarter?: string; residential?: string; suburb?: string; city_district?: string; borough?: string; hamlet?: string; city?: string; town?: string; village?: string; postcode?: string; "ISO3166-2-lvl4"?: string } };
   const address = data.address;
   if (!address) throw new Error("Não foi possível identificar o endereço. Preencha manualmente.");
-  return { street: address.road ?? address.pedestrian ?? "", number: address.house_number ?? "", neighborhood: address.suburb ?? address.neighbourhood ?? address.city_district ?? "", city: address.city ?? address.town ?? address.village ?? "", cep: address.postcode?.replace(/\D/g, "") ?? "", state: address["ISO3166-2-lvl4"]?.split("-")[1] ?? "", lat, lng };
+  const cep = address.postcode?.replace(/\D/g, "") ?? "";
+  let postalAddress: Partial<SavedAddress> = {};
+  if (cep.length === 8) {
+    try { postalAddress = await lookupCep(cep); } catch { /* Reverse geocoding still provides the GPS-based suggestion. */ }
+  }
+  return {
+    ...postalAddress,
+    street: address.road ?? address.pedestrian ?? postalAddress.street ?? "",
+    number: address.house_number ?? "",
+    neighborhood: postalAddress.neighborhood || address.neighbourhood || address.quarter || address.residential || address.suburb || address.city_district || address.borough || address.hamlet || "",
+    city: address.city ?? address.town ?? address.village ?? postalAddress.city ?? "",
+    cep,
+    state: address["ISO3166-2-lvl4"]?.split("-")[1] ?? postalAddress.state ?? "",
+    lat,
+    lng,
+  };
 }
 
 export async function geocodeAddress(address: SavedAddress): Promise<{ lat: number; lng: number } | null> {

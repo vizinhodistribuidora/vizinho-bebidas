@@ -129,7 +129,7 @@ export function ProductModal({
     addedTimeout.current = setTimeout(() => {
       setAdded(false);
       onClose();
-    }, 650);
+    }, 180);
   };
 
   if (!product) return null;

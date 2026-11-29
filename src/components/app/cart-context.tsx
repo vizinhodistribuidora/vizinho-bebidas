@@ -45,7 +45,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const quantity = (existing?.quantity ?? 0) + qty;
     if (quantity > limit) { toast.error("Quantidade indisponível nesta opção. Revise sua sacola."); return false; }
     setItems((prev) => existing ? prev.map((row) => cartKey(row) === cartKey(item) ? { ...item, quantity } : row) : [...prev, item]);
-    toast.success("Adicionado à sacola");
     return true;
   };
   const remove = (item: CartItem) => setItems((prev) => prev.filter((row) => cartKey(row) !== cartKey(item)));

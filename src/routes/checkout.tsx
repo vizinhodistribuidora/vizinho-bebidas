@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CheckCircle, MapPin, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, CheckCircle, MapPin, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/components/app/cart-context";
 import { useCustomer, addressText, emptyAddress, type SavedAddress } from "@/components/app/customer-context";
@@ -22,6 +22,15 @@ import { StoreStatusBadge } from "@/components/app/store-status-badge";
 
 const schema = z.object({ name: z.string().trim().min(2, "Informe seu nome.").max(120), whatsapp: z.string().refine((v) => /^(55)?\d{10,11}$/.test(v.replace(/\D/g, "")), "Informe um WhatsApp com DDD."), delivery: z.enum(["delivery", "pickup"]), payment: z.enum(["pix", "card", "cash"]), change: z.string(), note: z.string().max(500) });
 type Values = z.infer<typeof schema>;
+
+function formatWhatsApp(value: string) {
+  const digits = value.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "").slice(0, 11);
+  if (digits.length <= 2) return digits ? `(${digits}` : "";
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  const split = digits.length > 10 ? 7 : 6;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, split)}-${digits.slice(split)}`;
+}
+
 export const Route = createFileRoute("/checkout")({ head: () => ({ meta: [{ title: "Finalizar pedido — Vizinho Distribuidora" }, { name: "description", content: "Escolha entrega e pagamento, sem login ou senha." }] }), component: Checkout });
 
 function Checkout() {
@@ -38,8 +47,9 @@ function CheckoutForm() {
   const { items, total, clear, setOpen } = useCart();
   const { data: settings } = useStoreSettings();
   const availablePayments = (["pix", "card", "cash"] as const).filter((method) => settings?.payment_methods[method]?.enabled);
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: profile.name, whatsapp: profile.whatsapp, delivery: "delivery", payment: availablePayments[0] ?? "pix", change: "", note: "" } });
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: profile.name, whatsapp: formatWhatsApp(profile.whatsapp), delivery: "delivery", payment: availablePayments[0] ?? "pix", change: "", note: "" } });
   const values = form.watch();
+  const whatsappField = form.register("whatsapp");
   const [addresses, setAddresses] = useState(profile.addresses);
   const [selectedId, setSelectedId] = useState(profile.defaultAddressId ?? profile.addresses[0]?.id ?? null);
   const [editing, setEditing] = useState<SavedAddress | null>(null);
@@ -99,7 +109,8 @@ function CheckoutForm() {
       if (error) throw new Error(error.message);
       if (!data?.code) throw new Error("Resposta do pedido inválida. Tente novamente sem alterar a sacola.");
       const payment = settings.payment_methods[submitted.payment];
-      const message = `*Pedido ${data.code} — Vizinho Distribuidora*\n\n*Cliente:* ${submitted.name}\n*WhatsApp:* ${submitted.whatsapp}\n*Recebimento:* ${submitted.delivery === "pickup" ? `Retirada na loja${settings.store_address ? ` — ${settings.store_address}` : ""}` : addressText(address!)}\n\n*Itens:*\n${cartSummary(items)}\n\n*Subtotal:* ${brl(data.total - data.delivery_fee)}\n*Entrega:* ${brl(data.delivery_fee)}\n*Total:* ${brl(data.total)}\n*Pagamento:* ${payment.label}${change != null ? `\n*Troco para:* ${brl(change)}` : ""}${payment.note ? `\n${payment.note}` : ""}${submitted.note.trim() ? `\n*Observação:* ${submitted.note.trim()}` : ""}\n\nPedido registrado. Aguardo confirmação da loja.`;
+      const paymentInstruction = submitted.payment === "card" ? "Cobrança no cartão com o motoboy na entrega." : submitted.payment === "pix" ? "Aguardarei a chave Pix pelo WhatsApp e enviarei o comprovante após pagar." : "Pagamento em dinheiro ao motoboy na entrega.";
+      const message = `*Pedido ${data.code} — Vizinho Distribuidora*\n\n*Cliente:* ${submitted.name}\n*WhatsApp:* ${formatWhatsApp(submitted.whatsapp)}\n*Recebimento:* ${submitted.delivery === "pickup" ? `Retirada na loja${settings.store_address ? ` — ${settings.store_address}` : ""}` : addressText(address!)}\n\n*Itens:*\n${cartSummary(items)}\n\n*Subtotal:* ${brl(data.total - data.delivery_fee)}\n*Entrega:* ${brl(data.delivery_fee)}\n*Total:* ${brl(data.total)}\n*Pagamento:* ${payment.label}\n${paymentInstruction}${change != null ? `\n*Troco para:* ${brl(change)}` : ""}${payment.note ? `\n${payment.note}` : ""}${submitted.note.trim() ? `\n*Observação:* ${submitted.note.trim()}` : ""}\n\nPedido registrado. Aguardo confirmação da loja.`;
       return { code: data.code, url: `https://wa.me/5532991539918?text=${encodeURIComponent(message)}` };
     },
     onError: (error) => toast.error(error.message),
@@ -108,7 +119,6 @@ function CheckoutForm() {
   const submit = form.handleSubmit(async (submitted) => {
     if (busy.current) return;
     busy.current = true;
-    // Reserve a window during the user gesture so the async save does not trigger a popup blocker.
     const popup = window.open("about:blank", "_blank");
     if (popup) popup.opener = null;
     try {
@@ -123,9 +133,9 @@ function CheckoutForm() {
 
   if (receipt) return <main className="mx-auto max-w-xl space-y-5 p-5 py-12"><CheckCircle className="size-12 text-foreground" /><h1 className="text-2xl font-extrabold">Pedido {receipt.code} registrado!</h1><p className="text-sm text-muted-foreground">Agora envie a mensagem no WhatsApp para a loja confirmar seu pedido. Se a janela não abriu, use o botão abaixo.</p><Button asChild className="w-full"><a href={receipt.url} target="_blank" rel="noopener noreferrer">Enviar pedido pelo WhatsApp</a></Button><Button asChild variant="outline" className="w-full"><Link to="/">Voltar à loja</Link></Button></main>;
   if (!items.length) return <main className="mx-auto max-w-xl space-y-4 p-6"><h1 className="text-2xl font-bold">Sua sacola está vazia</h1><Button asChild><Link to="/">Escolher produtos</Link></Button></main>;
-  return <main className="mx-auto min-h-screen max-w-2xl p-4 pb-12"><header className="mb-5"><h1 className="text-2xl font-extrabold">Finalizar pedido</h1><p className="my-2 text-sm text-muted-foreground">Sem login, sem senha. É só conferir e pedir.</p><StoreStatusBadge />{!open && <p className="mt-2 text-sm text-accent-red">{settings?.closed_message}</p>}</header>
+  return <main className="mx-auto min-h-screen max-w-2xl p-4 pb-12"><header className="mb-5"><Button asChild variant="ghost" className="mb-3 -ml-3"><Link to="/" onClick={() => setOpen(true)}><ArrowLeft className="size-4" />Voltar à sacola</Link></Button><h1 className="text-3xl font-extrabold sm:text-4xl">Finalizar pedido</h1><p className="my-2 text-sm text-muted-foreground">Finalize sua compra em poucos passos e acompanhe a confirmação pelo WhatsApp.</p><StoreStatusBadge />{!open && <p className="mt-2 text-sm text-accent-red">{settings?.closed_message}</p>}</header>
     <div className="space-y-4">
-      <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Seus dados</h2><label className="block text-sm">Nome<Input {...form.register("name")} maxLength={120} autoComplete="name" />{form.formState.errors.name && <span className="text-xs text-accent-red">{form.formState.errors.name.message}</span>}</label><label className="block text-sm">WhatsApp<Input {...form.register("whatsapp")} maxLength={20} inputMode="tel" autoComplete="tel" placeholder="(32) 99999-9999" />{form.formState.errors.whatsapp && <span className="text-xs text-accent-red">{form.formState.errors.whatsapp.message}</span>}</label><p className="text-xs text-muted-foreground">Salvos neste dispositivo para facilitar seus próximos pedidos.</p></section>
+      <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Seus dados</h2><label className="block text-sm">Nome<Input {...form.register("name")} maxLength={120} autoComplete="name" />{form.formState.errors.name && <span className="text-xs text-accent-red">{form.formState.errors.name.message}</span>}</label><label className="block text-sm">WhatsApp<Input {...whatsappField} onChange={(event) => form.setValue("whatsapp", formatWhatsApp(event.target.value), { shouldValidate: true, shouldDirty: true })} maxLength={16} inputMode="tel" autoComplete="tel" placeholder="(32) 99999-9999" />{form.formState.errors.whatsapp && <span className="text-xs text-accent-red">{form.formState.errors.whatsapp.message}</span>}</label><p className="text-xs text-muted-foreground">Salvos neste dispositivo para facilitar seus próximos pedidos.</p></section>
       <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Entrega ou retirada</h2><div className="flex gap-2"><Button type="button" variant={values.delivery === "delivery" ? "default" : "outline"} onClick={() => form.setValue("delivery", "delivery")}>Entrega</Button>{settings?.allow_pickup && <Button type="button" variant={values.delivery === "pickup" ? "default" : "outline"} onClick={() => form.setValue("delivery", "pickup")}>Retirada na loja</Button>}</div>
         {values.delivery === "pickup" ? <p className="text-sm text-muted-foreground">Sem taxa de entrega. {settings?.store_address || "Combine a retirada com a loja pelo WhatsApp."}</p> : <>
           {addresses.map((address) => <div key={address.id} className={`rounded-[8px] border p-3 ${selectedId === address.id ? "border-primary bg-primary/10" : ""}`}><label className="flex cursor-pointer items-start gap-2 text-sm"><input type="radio" name="saved-address" checked={selectedId === address.id} onChange={() => setSelectedId(address.id)} className="mt-1" /><span><strong>{address.label || "Endereço"}</strong><span className="block text-xs text-muted-foreground">{addressText(address)}</span></span></label><Button type="button" variant="ghost" size="sm" onClick={() => setEditing(address)}><Pencil className="mr-1 size-3" />Editar</Button></div>)}
@@ -134,7 +144,7 @@ function CheckoutForm() {
           {selectedAddress && <div className="rounded-[8px] bg-background p-3 text-xs"><p className={quote.available ? "text-muted-foreground" : "text-accent-red"}><MapPin className="mr-1 inline size-3" />{quote.message}</p><p className="mt-1 font-bold">Entrega: {brl(fee)}</p></div>}
         </>}
       </section>
-      <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Pagamento</h2><div className="flex flex-wrap gap-2">{availablePayments.map((method) => <Button key={method} type="button" variant={values.payment === method ? "default" : "outline"} aria-pressed={values.payment === method} onClick={() => form.setValue("payment", method)}>{settings?.payment_methods[method].label}</Button>)}</div>{!availablePayments.length && <p className="text-sm text-accent-red">Nenhum pagamento habilitado no momento.</p>}<p className="text-xs text-muted-foreground">{settings?.payment_methods[values.payment]?.note}</p>{cashEnabled && <label className="block text-sm">Troco para (opcional)<Input {...form.register("change")} inputMode="decimal" placeholder="Ex.: 100,00" /></label>}</section>
+      <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Pagamento</h2><div className="flex flex-wrap gap-2">{availablePayments.map((method) => <Button key={method} type="button" variant={values.payment === method ? "default" : "outline"} aria-pressed={values.payment === method} onClick={() => form.setValue("payment", method)}>{settings?.payment_methods[method].label}</Button>)}</div>{!availablePayments.length && <p className="text-sm text-accent-red">Nenhum pagamento habilitado no momento.</p>}<p className="rounded-[8px] bg-background p-3 text-sm text-muted-foreground">{values.payment === "card" ? "A cobrança no cartão será feita pelo motoboy no momento da entrega." : values.payment === "pix" ? "A chave Pix será enviada pelo WhatsApp. Após pagar, envie o comprovante por lá." : values.payment === "cash" ? "O pagamento em dinheiro será feito ao motoboy na entrega." : "Selecione uma forma de pagamento."}</p>{settings?.payment_methods[values.payment]?.note && <p className="text-xs text-muted-foreground">{settings.payment_methods[values.payment].note}</p>}{cashEnabled && <label className="block text-sm">Troco para (opcional)<Input {...form.register("change")} inputMode="decimal" placeholder="Ex.: 100,00" /></label>}</section>
       <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><div className="flex items-center justify-between"><h2 className="font-bold">Resumo</h2><Button type="button" size="sm" variant="ghost" onClick={() => setOpen(true)}>Editar sacola</Button></div><p className="whitespace-pre-line text-sm leading-relaxed">{cartSummary(items)}</p><div className="space-y-1 border-t pt-3 text-sm"><p className="flex justify-between"><span>Subtotal</span><span>{brl(total)}</span></p><p className="flex justify-between"><span>Entrega</span><span>{brl(fee)}</span></p><p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(orderTotal)}</span></p></div><label className="block text-sm">Observações (opcional)<Input {...form.register("note")} maxLength={500} placeholder="Referência, instruções para entrega…" /></label></section>
       <Button type="button" onClick={() => void submit()} className="w-full" disabled={finish.isPending || !open || !availablePayments.length}>{finish.isPending ? "Registrando pedido…" : "Finalizar e enviar pelo WhatsApp"}</Button><p className="text-center text-xs text-muted-foreground">O pedido é salvo antes de abrir o WhatsApp. A loja confirma disponibilidade e entrega na conversa.</p><Button asChild variant="outline" className="w-full"><Link to="/">Continuar comprando</Link></Button>
     </div>

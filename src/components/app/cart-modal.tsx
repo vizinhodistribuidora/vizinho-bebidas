@@ -1,26 +1,60 @@
 import { Link } from "@tanstack/react-router";
-import { Copy, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useActiveProducts } from "@/hooks/use-public-products";
+import { useActiveProducts, useCategories } from "@/hooks/use-public-products";
 import { usePublicCombos } from "@/hooks/use-public-combos";
 import { useStoreSettings } from "@/hooks/use-store-settings";
 import { brl } from "@/lib/format";
-import { cartKey, cartSummary, itemDetails, itemLimit } from "@/lib/cart";
+import { cartKey, itemDetails, itemLimit } from "@/lib/cart";
 import { getAvailableStock, getPriceDisplay } from "@/lib/product-utils";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./product-image";
 
+const complementaryCategories: Record<string, string[]> = {
+  "cerveja-latao": ["gelo-e-carvao", "refrigerante", "energetico"],
+  "cerveja-garrafa": ["gelo-e-carvao", "refrigerante", "energetico"],
+  whisky: ["refrigerante", "gelo-e-carvao", "energetico"],
+  gin: ["energetico", "refrigerante", "gelo-e-carvao"],
+  vodka: ["energetico", "refrigerante", "gelo-e-carvao"],
+  cachaca: ["refrigerante", "gelo-e-carvao", "energetico"],
+  licor: ["gelo-e-carvao", "refrigerante", "cerveja-latao"],
+  vinho: ["gelo-e-carvao", "refrigerante", "cerveja-latao"],
+  refrigerante: ["gelo-e-carvao", "cerveja-latao", "energetico"],
+  energetico: ["cerveja-latao", "gelo-e-carvao", "refrigerante"],
+  "gelo-e-carvao": ["cerveja-latao", "refrigerante", "energetico"],
+};
+
 export function CartModal() {
   const { items, total, open, setOpen, updateQuantity, remove, clear, add } = useCart();
   const products = useActiveProducts();
+  const categories = useCategories();
   const combos = usePublicCombos();
   const settings = useStoreSettings();
   const threshold = settings.data?.free_shipping_min_order;
-  const extras = products.data?.filter((p) => /gelo|carv[aã]o/i.test(p.name) && getAvailableStock(p) > 0 && !items.some((item) => item.id === p.id)).slice(0, 2) ?? [];
+  const categoryById = new Map((categories.data ?? []).map((category) => [category.id, category]));
+  const cartCategories = new Set<string>();
+  for (const item of items) {
+    const product = products.data?.find((row) => row.id === item.id);
+    if (product) cartCategories.add(categoryById.get(product.category_id)?.slug ?? "");
+    const combo = combos.data?.find((row) => row.id === item.id);
+    for (const part of combo?.combo_items ?? []) {
+      const partProduct = products.data?.find((row) => row.id === part.product_id);
+      if (partProduct) cartCategories.add(categoryById.get(partProduct.category_id)?.slug ?? "");
+    }
+  }
+  const preferredSlugs = [...new Set([...cartCategories].flatMap((slug) => complementaryCategories[slug] ?? []))];
+  const otherSlugs = (categories.data ?? []).map((category) => category.slug).filter((slug) => !cartCategories.has(slug) && !preferredSlugs.includes(slug));
+  const rankedSlugs = [...preferredSlugs, ...otherSlugs].filter((slug) => !cartCategories.has(slug));
+  const suggestions = rankedSlugs.flatMap((slug) => {
+    const category = categories.data?.find((row) => row.slug === slug);
+    if (!category) return [];
+    const inCategory = products.data?.filter((product) => product.category_id === category.id && getAvailableStock(product) > 0 && !items.some((item) => item.id === product.id)).slice(0, 2) ?? [];
+    return inCategory.length ? [{ category, products: inCategory }] : [];
+  }).slice(0, 2);
+
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogContent className="flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0">
+    <DialogContent className="flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden">
       <header className="border-b p-5 pr-12"><DialogTitle className="flex items-center gap-2"><ShoppingBag className="size-5" />Sua sacola</DialogTitle><DialogDescription className="mt-1">Confira os itens antes de continuar.</DialogDescription></header>
       <div className="min-h-0 space-y-4 overflow-y-auto overflow-x-hidden p-4">
         {!items.length ? <p className="py-8 text-center text-sm text-muted-foreground">Sua sacola está vazia. Que tal escolher uma bebida?</p> : <>
@@ -39,8 +73,8 @@ export function CartModal() {
               </div>
             </article>;
           })}
-          {extras.length > 0 && <section><h3 className="mb-2 text-sm font-bold">Não esqueça dos complementos</h3><div className="space-y-2">{extras.map((p) => <div key={p.id} className="flex items-center gap-3 rounded-[8px] border p-2"><ProductImage src={p.image_url} alt={p.name} className="size-10 shrink-0" /><div className="min-w-0 flex-1 text-xs"><p className="font-semibold">{p.name}</p>{brl(getPriceDisplay(p).price)}</div><Button size="sm" variant="outline" onClick={() => add({ id: p.id, name: p.name, price: getPriceDisplay(p).price, temperature: p.temperature_mode === "always_cold" || p.temperature_mode === "dual" && p.stock_cold > 0 ? "cold" : p.temperature_mode === "dual" ? "ambient" : "none", is_returnable: p.is_returnable })}>Adicionar</Button></div>)}</div></section>}
-          <div className="flex flex-wrap justify-between gap-2"><Button variant="ghost" size="sm" onClick={async () => { try { await navigator.clipboard.writeText(`*Nossa sacola — Vizinho*\n${cartSummary(items)}\n\nSubtotal: ${brl(total)}\nFrete calculado no checkout.`); toast.success("Resumo copiado para compartilhar!"); } catch { toast.error("Não foi possível copiar. Verifique a permissão do navegador."); } }}><Copy className="mr-2 size-4" />Copiar resumo</Button><Button variant="ghost" size="sm" onClick={clear}><Trash2 className="mr-2 size-4" />Limpar sacola</Button></div>
+          {suggestions.length > 0 && <section className="space-y-3"><h3 className="text-sm font-bold">Combine com seu pedido</h3>{suggestions.map(({ category, products: options }) => <div key={category.id}><p className="mb-1.5 text-xs font-semibold text-muted-foreground">{category.name}</p><div className="space-y-2">{options.map((product) => { const price = getPriceDisplay(product).price; const temperature = product.temperature_mode === "always_cold" || product.temperature_mode === "dual" && product.stock_cold > 0 ? "cold" : product.temperature_mode === "dual" ? "ambient" : "none"; const deposit = product.is_returnable ? product.bottle_deposit_price ?? 0 : 0; return <div key={product.id} className="flex items-center gap-3 rounded-[8px] border bg-card p-2"><ProductImage src={product.image_url} alt={product.name} className="size-10 shrink-0" /><div className="min-w-0 flex-1 text-xs"><p className="font-semibold">{product.name}</p>{brl(price + deposit)}{deposit > 0 && <span className="block text-[10px] text-muted-foreground">Com casco</span>}</div><Button size="sm" variant="outline" onClick={() => add({ id: product.id, name: product.name, price: price + deposit, temperature, is_returnable: product.is_returnable, has_bottle: !product.is_returnable })}>Adicionar</Button></div>; })}</div></div>)}</section>}
+          <div className="flex justify-end"><Button variant="ghost" size="sm" onClick={clear}><Trash2 className="mr-2 size-4" />Limpar sacola</Button></div>
         </>}
       </div>
       <footer className="shrink-0 space-y-3 border-t bg-card p-4"><div className="flex justify-between font-bold"><span>Subtotal</span><span>{brl(total)}</span></div>{items.length ? <Button asChild className="w-full"><Link to="/checkout" onClick={() => setOpen(false)}>Continuar para entrega</Link></Button> : <Button onClick={() => setOpen(false)} className="w-full">Escolher produtos</Button>}</footer>
