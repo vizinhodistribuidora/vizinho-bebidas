@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Beer, ChevronRight, MapPin, Search, Flame, Sparkles, Wine, Zap, ShoppingBasket } from "lucide-react";
+import { ArrowRight, ArrowUpDown, Beer, ChevronRight, MapPin, Search, Flame, Sparkles, Wine, Zap, ShoppingBasket } from "lucide-react";
 import { ProductCard } from "@/components/app/product-card";
 import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
@@ -81,23 +81,44 @@ function Index() {
 
   return (
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
-      <header className="border-b border-border bg-card px-5 pb-6 pl-14 pt-5 shadow-card">
-              <div className="flex items-center justify-between gap-3">
-                <Logo />
-                <div className="flex items-center gap-2">
-                  <StoreStatusBadge />
-                  <span className="flex min-w-0 items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground">
-                    <MapPin className="size-3.5 shrink-0 text-primary-dark" /><span className="truncate">Rua das Flores, 120</span>
-                  </span>
-                </div>
-              </div>
-        <div className="mt-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">Seu bairro, do seu jeito</p>
-          <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl">O que vai gelar<br className="sm:hidden" /> seu momento?</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Bebidas e conveniência na sua porta.</p>
-        </div>
-        <div className="mt-5 flex gap-2">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-border bg-background px-3.5 py-3 shadow-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
+      <header className="px-3 pb-4 pt-3 sm:px-4">
+        <section className="relative isolate overflow-hidden rounded-[18px] border border-white/10 bg-[#211013] px-5 pb-6 pt-4 text-white shadow-[0_18px_50px_-24px_rgba(53,12,21,0.55)] sm:px-7 sm:pb-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-[radial-gradient(circle,rgba(221,165,76,0.30)_0%,rgba(137,54,39,0.14)_38%,transparent_72%)] blur-2xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -left-24 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgba(116,30,42,0.65)_0%,transparent_70%)] blur-2xl" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="rounded-[10px] bg-card p-1 shadow-[0_6px_20px_-10px_rgba(0,0,0,0.5)]"><Logo /></div>
+            <div className="flex flex-col items-end gap-2">
+              <StoreStatusBadge />
+              <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3 py-2 text-[11px] font-semibold text-white/80 backdrop-blur-md">
+                <MapPin className="size-3.5 shrink-0 text-[#e6bd75]" /><span className="truncate">Rua das Flores, 120</span>
+              </span>
+            </div>
+          </div>
+          <div className="mt-6 max-w-lg">
+            <p className="inline-flex items-center gap-2 rounded-full border border-[#e6bd75]/25 bg-[#e6bd75]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#f0d39d]">
+              <Sparkles className="size-3" /> Seu bairro, do seu jeito
+            </p>
+            <h1 className="mt-4 text-[2rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-white sm:text-[2.75rem]">
+              O brinde perfeito para <span className="bg-gradient-to-r from-[#f5dcae] via-[#e8bd72] to-[#c9934c] bg-clip-text text-transparent">o seu momento.</span>
+            </h1>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/65 sm:text-[15px]">Bebidas geladas e conveniência, entregues com rapidez aí na sua porta.</p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <button type="button" onClick={() => document.getElementById("ofertas-da-semana")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f0d39d] to-[#d9ad65] px-5 py-3 text-xs font-extrabold text-[#291912] shadow-[0_8px_24px_-10px_rgba(230,189,117,0.8)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(230,189,117,0.8)]">
+                Ver ofertas <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+              </button>
+              <button type="button" onClick={() => document.getElementById("categorias-de-produtos")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-full border border-white/15 bg-white/[0.06] px-5 py-3 text-xs font-bold text-white/90 backdrop-blur-md transition hover:border-white/30 hover:bg-white/10">
+                Explorar categorias
+              </button>
+            </div>
+          </div>
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-4 right-5 hidden h-28 w-28 items-center justify-center rounded-full border border-[#e6bd75]/10 sm:flex">
+            <div className="absolute inset-2 rounded-full border border-[#e6bd75]/15" />
+            <div className="absolute inset-5 rounded-full border border-[#e6bd75]/20" />
+            <div className="size-3 rounded-full bg-[#e6bd75] shadow-[0_0_24px_8px_rgba(230,189,117,0.35)]" />
+          </div>
+        </section>
+        <div className="mt-4 flex gap-2">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 py-3 shadow-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={query}
@@ -111,19 +132,19 @@ function Index() {
             type="button"
             aria-label={sortPrice ? "Ordenar por destaque" : "Ordenar por menor preço"}
             onClick={() => setSortPrice((current) => !current)}
-            className={`flex size-12 shrink-0 items-center justify-center rounded-[8px] border font-bold shadow-card transition-colors ${
-              sortPrice ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground"
+            className={`flex size-12 shrink-0 items-center justify-center rounded-[10px] border font-bold shadow-card transition-colors ${
+              sortPrice ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"
             }`}
           >
             <ArrowUpDown className="size-4" />
           </button>
         </div>
-        {sortPrice && <p className="mt-2 text-xs font-semibold text-muted-foreground">Produtos ordenados pelo menor preço.</p>}
+        {sortPrice && <p className="mt-2 px-1 text-xs font-semibold text-muted-foreground">Produtos ordenados pelo menor preço.</p>}
       </header>
 
       {!normalizedQuery && (
         <>
-          <section className="mt-6">
+          <section id="ofertas-da-semana" className="mt-3 scroll-mt-4">
             <div className="flex items-end justify-between px-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-red">Ofertas especiais</p>
@@ -171,7 +192,7 @@ function Index() {
             </div>
           </section>
 
-          <section className="mt-6">
+          <section id="categorias-de-produtos" className="mt-6 scroll-mt-4">
             <div className="flex items-end justify-between px-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Escolha uma categoria</p>
