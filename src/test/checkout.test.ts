@@ -9,8 +9,18 @@ import type { CartItem } from "@/components/app/cart-context";
 const settings: StoreSettings = { ...DEFAULT_STORE_SETTINGS, id: "default", store_name: "Vizinho", whatsapp_number: "5532991539918", store_lat: null, store_lng: null, updated_at: "" };
 const address: SavedAddress = { id: "a", label: "Casa", street: "Rua A", number: "1", neighborhood: "Centro", city: "Juiz de Fora", state: "MG", cep: "", complement: "", lat: null, lng: null };
 describe("Checkout sem login", () => {
-  it("usa a maior taxa configurada sem fabricar coordenadas", () => {
-    expect(deliveryQuote(settings, address, 10).fee).toBe(12);
+  it("usa a taxa máxima configurada quando não há distância disponível", () => {
+    expect(deliveryQuote(settings, address, 10).fee).toBe(15);
+  });
+  it("calcula a taxa pelas faixas a partir do endereço da loja", () => {
+    const origin = { lat: -21.7731, lng: -43.3502 };
+    const atDistance = (km: number): SavedAddress => ({ ...address, lat: origin.lat + km / 111.195, lng: origin.lng });
+    expect(deliveryQuote(settings, atDistance(1.5), 10).fee).toBe(2);
+    expect(deliveryQuote(settings, atDistance(2.5), 10).fee).toBe(8);
+    expect(deliveryQuote(settings, atDistance(3.5), 10).fee).toBe(15);
+    expect(deliveryQuote(settings, atDistance(4.1), 10).available).toBe(false);
+    expect(deliveryQuote(settings, atDistance(2), 10).fee).toBe(2);
+    expect(deliveryQuote(settings, atDistance(3), 10).fee).toBe(8);
   });
   it("aplica frete grátis e respeita bairros permitidos", () => {
     expect(deliveryQuote(settings, address, 60).fee).toBe(0);

@@ -68,7 +68,7 @@ export function DeliveryFeeModal({ open, onOpenChange }: DeliveryFeeModalProps) 
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Taxa de Entrega</DialogTitle>
-          <DialogDescription>Configure as faixas de distância e valores das taxas de entrega.</DialogDescription>
+          <DialogDescription>Referência: Rua Benedito dos Reis Fortes, 85. Até 2 km: R$ 2; acima de 2 até 3 km: R$ 8; acima de 3 até 4 km: R$ 15. Acima de 4 km, confirme a disponibilidade. O cálculo usa distância em linha reta.</DialogDescription>
         </DialogHeader>
 
         {settingsLoading ? (

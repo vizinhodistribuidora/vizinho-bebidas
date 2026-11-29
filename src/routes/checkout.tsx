@@ -77,7 +77,7 @@ function CheckoutForm() {
         try { const point = await geocodeAddress(address); if (point) address = { ...address, ...point }; } catch { /* Manual checkout remains available with the disclosed fallback fee. */ }
       }
       const finalQuote = deliveryQuote(settings, address, total);
-      if (submitted.delivery === "delivery" && !finalQuote.available) throw new Error(finalQuote.message);
+      if (submitted.delivery === "delivery" && !finalQuote.available) throw new Error(`${finalQuote.message} A loja confirmará a entrega pelo WhatsApp.`);
       const finalFee = submitted.delivery === "pickup" ? 0 : finalQuote.fee;
       if (Math.abs(finalFee - fee) > 0.009) {
         if (address) setAddresses((prev) => prev.map((a) => a.id === address.id ? address : a));

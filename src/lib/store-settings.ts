@@ -36,16 +36,16 @@ export const DEFAULT_STORE_SETTINGS: {
     { day: 6, label: "Sábado", is_open: true, open_time: "14:00", close_time: "02:00" },
   ],
   store_cep: "",
-  store_address: "Rua das Flores, 120 - Centro",
-  store_lat: -23.55052,
-  store_lng: -46.633308,
-  max_delivery_radius_km: 8.0,
+  store_address: "Rua Benedito dos Reis Fortes, 85 - Juiz de Fora/MG",
+  store_lat: -21.7731,
+  store_lng: -43.3502,
+  max_delivery_radius_km: 4.0,
   allowed_neighborhoods: [],
   allow_pickup: true,
   delivery_tiers: [
-    { min_km: 0, max_km: 2, fee: 5.0 },
-    { min_km: 2, max_km: 5, fee: 8.0 },
-    { min_km: 5, max_km: 8, fee: 12.0 },
+    { min_km: 0, max_km: 2.0000001, fee: 2.0 },
+    { min_km: 2.0000001, max_km: 3.0000001, fee: 8.0 },
+    { min_km: 3.0000001, max_km: 4, fee: 15.0 },
   ],
   free_shipping_min_order: 50.0,
   payment_methods: {
@@ -153,19 +153,23 @@ export function calculateDeliveryFee(
       fee: 0,
       distanceKm,
       withinRadius: false,
-      message: `Entrega não disponível: ${distanceKm.toFixed(1)} km excede o raio máximo de ${maxRadiusKm} km.`,
+      message: `Acima de ${maxRadiusKm} km, confirme a disponibilidade de entrega pelo WhatsApp.`,
     };
   }
 
-  let fee = tiers[0]?.fee ?? 0;
-  for (const tier of tiers) {
-    if (distanceKm >= tier.min_km && distanceKm < tier.max_km) {
-      fee = tier.fee;
-      break;
-    }
+  const tier = [...tiers]
+    .sort((a, b) => b.min_km - a.min_km)
+    .find((item) => distanceKm >= item.min_km && distanceKm <= item.max_km);
+  if (!tier) {
+    return {
+      fee: 0,
+      distanceKm,
+      withinRadius: false,
+      message: `Acima de ${maxRadiusKm} km, confirme a disponibilidade de entrega pelo WhatsApp.`,
+    };
   }
 
-  return { fee, distanceKm, withinRadius: true };
+  return { fee: tier.fee, distanceKm, withinRadius: true };
 }
 
 export type WhatsAppItem = { name: string; quantity: number; price: number };
