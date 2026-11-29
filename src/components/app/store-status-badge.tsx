@@ -8,7 +8,7 @@ import { isStoreOpen, DEFAULT_STORE_SETTINGS } from "@/lib/store-settings";
 import type { StoreSettings } from "@/lib/database.types";
 
 export function StoreStatusBadge() {
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, dataUpdatedAt } = useQuery({
     queryKey: ["store-status"],
     enabled: Boolean(supabase),
     queryFn: async (): Promise<StoreSettings> => {
@@ -22,6 +22,7 @@ export function StoreStatusBadge() {
       return data as StoreSettings;
     },
     staleTime: 60 * 1000,
+    refetchInterval: 60 * 1000,
   });
 
   const status = useMemo(() => {
@@ -31,7 +32,7 @@ export function StoreStatusBadge() {
       closed_message: DEFAULT_STORE_SETTINGS.closed_message,
     };
     return isStoreOpen(s.hours_mode, s.operating_hours);
-  }, [settings]);
+  }, [settings, dataUpdatedAt]);
 
   if (isLoading) {
     return (
@@ -43,10 +44,11 @@ export function StoreStatusBadge() {
   }
 
   if (status.isOpen) {
+    const closingTime = status.closeTimeDisplay;
     return (
-      <span className="flex items-center gap-1.5 rounded-[6px] border border-primary bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
-        <CheckCircle2 className="size-3 text-primary" />
-        Aberto
+      <span className="flex items-center gap-1.5 rounded-[6px] border border-emerald-400/40 bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-400">
+        <CheckCircle2 className="size-3 text-emerald-400" />
+        {closingTime === "Forçado" ? "Aberto" : `Aberto até ${closingTime}`}
       </span>
     );
   }

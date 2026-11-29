@@ -88,7 +88,7 @@ function Index() {
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-[radial-gradient(circle,rgba(221,165,76,0.30)_0%,rgba(137,54,39,0.14)_38%,transparent_72%)] blur-2xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -left-24 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgba(116,30,42,0.65)_0%,transparent_70%)] blur-2xl" />
           <div className="flex items-center justify-between gap-3">
-            <div className="rounded-[10px] bg-card p-1 shadow-[0_6px_20px_-10px_rgba(0,0,0,0.5)]"><Logo /></div>
+            <div className="rounded-[10px] border border-white/10 bg-white/[0.04] p-1"><Logo /></div>
             <div className="flex flex-col items-end gap-2">
               <StoreStatusBadge />
               <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3 py-2 text-[11px] font-semibold text-white/80 backdrop-blur-md">
