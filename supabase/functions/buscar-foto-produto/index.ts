@@ -108,18 +108,98 @@ async function hasPublicDns(host: string): Promise<boolean> {
 function extractBingCandidates(html: string): ImageCandidate[] {
   const candidates: ImageCandidate[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(/"murl":"((?:\\.|[^"\\])*)"(?:,"turl":"((?:\\.|[^"\\])*)")?/g)) {
+  const normalizedHtml = html.replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("&#92;", "\\");
+  for (const match of normalizedHtml.matchAll(/"murl"\s*:\s*"((?:\\.|[^"\\])*)"/g)) {
     try {
       const url = JSON.parse(`"${match[1]}"`) as string;
-      const context = match[2] ? JSON.parse(`"${match[2]}"`) as string : "";
       if (!seen.has(url) && isAllowedImageUrl(url)) {
         seen.add(url);
-        candidates.push({ url, context: context.slice(0, 180) });
+        candidates.push({ url, context: "" });
       }
       if (candidates.length >= 15) break;
     } catch {
       continue;
     }
+  }
+  return candidates;
+}
+
+async function searchGoogleImages(query: string): Promise<ImageCandidate[]> {
+  const searchUrl = new URL("https://www.google.com/search");
+  searchUrl.searchParams.set("tbm", "isch");
+  searchUrl.searchParams.set("q", query);
+  const response = await fetch(searchUrl, {
+    headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) return [];
+  const html = (await response.text())
+    .replace(/\\u003a/gi, ":")
+    .replace(/\\u002f/gi, "/")
+    .replace(/\\u003d/gi, "=")
+    .replace(/\\u0026/gi, "&")
+    .replaceAll("\\/", "/")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"');
+  const candidates: ImageCandidate[] = [];
+  const seen = new Set<string>();
+  for (const match of html.matchAll(/https?:\/\/[^\s"'<>\\]{8,800}/g)) {
+    let url = match[0].replace(/[),;]+$/, "");
+    try {
+      url = decodeURIComponent(url);
+    } catch {
+      continue;
+    }
+    if (!seen.has(url) && isAllowedImageUrl(url)) {
+      seen.add(url);
+      candidates.push({ url, context: "" });
+    }
+    if (candidates.length >= 30) break;
+  }
+  return candidates;
+}
+
+async function searchDuckDuckGoImages(query: string): Promise<ImageCandidate[]> {
+  const searchUrl = new URL("https://duckduckgo.com/");
+  searchUrl.searchParams.set("q", query);
+  searchUrl.searchParams.set("iax", "images");
+  searchUrl.searchParams.set("ia", "images");
+  const page = await fetch(searchUrl, {
+    headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!page.ok) return [];
+  const html = await page.text();
+  const token = html.match(/vqd\s*=\s*["']([^"']+)["']/)?.[1]
+    ?? html.match(/["']?vqd["']?\s*[:=]\s*["']([^"']+)["']/)?.[1]
+    ?? html.match(/[?&]vqd=([^&"']+)/)?.[1];
+  if (!token) return [];
+
+  const apiUrl = new URL("https://duckduckgo.com/i.js");
+  apiUrl.searchParams.set("l", "us-en");
+  apiUrl.searchParams.set("o", "json");
+  apiUrl.searchParams.set("q", query);
+  apiUrl.searchParams.set("vqd", token);
+  apiUrl.searchParams.set("f", ",,,,,");
+  apiUrl.searchParams.set("p", "1");
+  const response = await fetch(apiUrl, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (compatible; VizinhoProductImageBot/1.0)",
+      Referer: searchUrl.href,
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) return [];
+  const data = await response.json();
+  const candidates: ImageCandidate[] = [];
+  const seen = new Set<string>();
+  for (const result of data.results ?? []) {
+    const url = typeof result.image === "string" ? result.image : "";
+    if (url && !seen.has(url) && isAllowedImageUrl(url)) {
+      seen.add(url);
+      candidates.push({ url, context: String(result.title ?? "").slice(0, 180) });
+    }
+    if (candidates.length >= 15) break;
   }
   return candidates;
 }
@@ -192,28 +272,59 @@ serve(async (req) => {
     const query = typeof queryResult.query === "string" ? queryResult.query.trim() : "";
     if (!query) return jsonResponse({ error: "A OpenRouter não conseguiu gerar uma busca para este produto." }, 502);
 
-    const searchResponse = await fetch(`https://www.bing.com/images/search?q=${encodeURIComponent(query)}&form=HDRSC3`, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; VizinhoProductImageBot/1.0)" },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!searchResponse.ok) return jsonResponse({ error: `A busca de imagens retornou ${searchResponse.status}.`, query }, 502);
-    const candidates = extractBingCandidates(await searchResponse.text());
-    if (!candidates.length) return jsonResponse({ error: "Nenhuma URL de imagem adequada foi encontrada.", query }, 404);
+    let bingCandidates: ImageCandidate[] = [];
+    try {
+      const searchResponse = await fetch(`https://www.bing.com/images/search?q=${encodeURIComponent(query)}&form=HDRSC3`, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; VizinhoProductImageBot/1.0)" },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (searchResponse.ok) bingCandidates = extractBingCandidates(await searchResponse.text());
+    } catch (error) {
+      console.warn(`[${functionName}] busca Bing indisponível; tentando provedor alternativo`, { error: error instanceof Error ? error.message : String(error) });
+    }
 
-    const selection = parseModelJson(await askOpenRouter(
-      apiKey,
-      'Escolha apenas uma URL candidata que pareça ser a foto real do produto exato, não logo, ícone, embalagem genérica ou imagem de outro volume. Use apenas uma URL que apareça exatamente na lista. Responda somente JSON válido: {"url":"URL exata ou string vazia"}.',
-      JSON.stringify({ produto: productContext, candidatos: candidates }),
-    ));
-    const proposedUrl = typeof selection.url === "string" ? selection.url : "";
-    const selectedCandidate = candidates.find((candidate) => candidate.url === proposedUrl);
+    let candidates = bingCandidates;
+    if (candidates.length < 3) {
+      try {
+        const googleCandidates = await searchGoogleImages(query);
+        const merged = new Map([...candidates, ...googleCandidates].map((candidate) => [candidate.url, candidate]));
+        candidates = [...merged.values()].slice(0, 20);
+      } catch (error) {
+        console.warn(`[${functionName}] busca Google Imagens indisponível`, { error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    if (candidates.length < 3) {
+      try {
+        const alternateCandidates = await searchDuckDuckGoImages(query);
+        const merged = new Map([...candidates, ...alternateCandidates].map((candidate) => [candidate.url, candidate]));
+        candidates = [...merged.values()].slice(0, 20);
+      } catch (error) {
+        console.warn(`[${functionName}] busca DuckDuckGo indisponível`, { error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    if (!candidates.length) return jsonResponse({ error: "Os provedores de busca não retornaram candidatos de imagem para este produto.", query }, 404);
+
     const shortlist = candidates.slice(0, 5).map((candidate) => candidate.url);
+    let selectedCandidate: ImageCandidate | undefined;
+    try {
+      const selection = parseModelJson(await askOpenRouter(
+        apiKey,
+        'Escolha apenas uma URL candidata que pareça ser a foto real do produto exato, não logo, ícone, embalagem genérica ou imagem de outro volume. Use apenas uma URL que apareça exatamente na lista. Responda somente JSON válido: {"url":"URL exata ou string vazia"}.',
+        JSON.stringify({ produto: productContext, candidatos: candidates }),
+      ));
+      const proposedUrl = typeof selection.url === "string" ? selection.url : "";
+      selectedCandidate = candidates.find((candidate) => candidate.url === proposedUrl);
+    } catch (error) {
+      console.warn(`[${functionName}] não foi possível classificar candidatos; validando em ordem`, { error: error instanceof Error ? error.message : String(error) });
+    }
 
     if (selectedCandidate && await validateImage(selectedCandidate.url)) {
       return jsonResponse({ url: selectedCandidate.url, candidates: shortlist, query });
     }
     for (const candidate of candidates) {
-      if (await validateImage(candidate.url)) return jsonResponse({ url: candidate.url, candidates: shortlist, query });
+      if (candidate.url !== selectedCandidate?.url && await validateImage(candidate.url)) {
+        return jsonResponse({ url: candidate.url, candidates: shortlist, query });
+      }
     }
     return jsonResponse({ error: "Nenhuma URL candidata passou na validação de imagem.", candidates: shortlist, query }, 404);
   } catch (error) {
