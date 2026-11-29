@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Heart, Plus, AlertCircle, Snowflake, Recycle } from "lucide-react";
 import { brl } from "@/lib/format";
 import { getTemperatureBadge, getPriceDisplay, hasReturnableBadge, isSoldOut } from "@/lib/product-utils";
@@ -14,7 +14,7 @@ export function Tag({ tag }: { tag: string }) {
   );
 }
 
-export function ProductCard({ product, onOpen }: { product: Product; onOpen: () => void }) {
+export function ProductCard({ product, onOpen, animationIndex }: { product: Product; onOpen: () => void; animationIndex?: number }) {
   const [favorite, setFavorite] = useState(false);
   const badge = getTemperatureBadge(product);
   const priceDisplay = getPriceDisplay(product);
@@ -23,9 +23,10 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen: () 
 
   return (
     <article
+      style={animationIndex === undefined ? undefined : { "--spring-stagger": `${animationIndex * 65}ms` } as CSSProperties & { "--spring-stagger": string }}
       className={`group relative grid w-full grid-cols-[minmax(0,1fr)_104px] gap-3 rounded-[10px] border border-border bg-card p-3 text-left shadow-card transition hover:border-primary/60 hover:shadow-float ${
-        soldOut ? "opacity-60" : ""
-      }`}
+        animationIndex !== undefined ? "spring-tactile animate-spring-card" : ""
+      } ${soldOut ? "opacity-60" : ""}`}
     >
       <button
         type="button"

@@ -188,13 +188,13 @@
 
 @keyframes spotlightBorder {
   0% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 0 0 rgba(230, 189, 117, 0.48);
   }
   60% {
-    box-shadow: 0 0 42px 4px rgba(56, 189, 248, 0.18);
+    box-shadow: 0 0 42px 4px rgba(230, 189, 117, 0.18);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+    box-shadow: 0 0 0 0 rgba(230, 189, 117, 0);
   }
 }
 
@@ -205,17 +205,39 @@
 
 .animate-spring-card {
   animation: springCardPop 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--spring-stagger, 0ms);
 }
 
 .spring-tactile {
-  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+  transition: translate 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.3s ease;
 }
 
 .spring-tactile:hover {
-  transform: translateY(-2px) scale(1.025);
+  translate: 0 -2px;
+  scale: 1.025;
 }
 
 .spring-tactile:active {
-  transform: translateY(1px) scale(0.95);
+  translate: 0 1px;
+  scale: 0.95;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spring-land,
+  .animate-spring-card,
+  .animate-section-spring-pulse {
+    animation: none;
+  }
+
+  .spring-tactile {
+    transition: none;
+  }
+
+  .spring-tactile:hover,
+  .spring-tactile:active {
+    translate: none;
+    scale: none;
+  }
 }

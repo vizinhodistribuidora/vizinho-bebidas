@@ -105,10 +105,10 @@ function Index() {
             </h1>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/65 sm:text-[15px]">Bebidas geladas e conveniência, entregues com rapidez aí na sua porta.</p>
             <div className="mt-5 flex flex-wrap gap-2.5">
-              <button type="button" onClick={() => navigateToSection("ofertas-da-semana", 24)} className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f0d39d] to-[#d9ad65] px-5 py-3 text-xs font-extrabold text-[#291912] shadow-[0_8px_24px_-10px_rgba(230,189,117,0.8)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(230,189,117,0.8)]">
+              <button type="button" onClick={() => navigateToSection("ofertas-da-semana", 24)} className="spring-tactile group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f0d39d] to-[#d9ad65] px-5 py-3 text-xs font-extrabold text-[#291912] shadow-[0_8px_24px_-10px_rgba(230,189,117,0.8)] transition hover:shadow-[0_12px_28px_-10px_rgba(230,189,117,0.8)]">
                 Ver ofertas <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
               </button>
-              <button type="button" onClick={() => navigateToSection("categorias-de-produtos", 24)} className="rounded-full border border-white/15 bg-white/[0.06] px-5 py-3 text-xs font-bold text-white/90 backdrop-blur-md transition hover:border-white/30 hover:bg-white/10">
+              <button type="button" onClick={() => navigateToSection("categorias-de-produtos", 24)} className="spring-tactile rounded-full border border-white/15 bg-white/[0.06] px-5 py-3 text-xs font-bold text-white/90 backdrop-blur-md hover:border-white/30 hover:bg-white/10">
                 Explorar categorias
               </button>
             </div>
@@ -147,7 +147,8 @@ function Index() {
       {!normalizedQuery && (
         <>
           <section id="ofertas-da-semana" className="mt-3 scroll-mt-4">
-            <div className="flex items-end justify-between px-5">
+            <div key={activeSection === "ofertas-da-semana" ? `ofertas-${pulseKey}` : "ofertas-static"} className={activeSection === "ofertas-da-semana" ? "animate-spring-land" : ""}>
+              <div className="flex items-end justify-between px-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-red">Ofertas especiais</p>
                 <h2 className="mt-1 flex items-center gap-2 text-lg font-extrabold text-foreground">
@@ -161,11 +162,12 @@ function Index() {
               {(products ?? [])
                 .filter((p) => p.promo_price !== null && p.promo_price > 0 && p.promo_price < p.price)
                 .slice(0, 6)
-                .map((p) => (
+                .map((p, index) => (
                   <button
                     key={p.id}
+                    style={{ animationDelay: `${index * 65}ms` }}
                     onClick={() => setSelected(p)}
-                    className="relative h-44 w-[82%] shrink-0 snap-start overflow-hidden rounded-[10px] border border-border bg-card text-left shadow-float sm:w-80"
+                    className="spring-tactile animate-spring-card relative h-44 w-[82%] shrink-0 snap-start overflow-hidden rounded-[10px] border border-border bg-card text-left shadow-float sm:w-80"
                   >
                     <ProductImage
                       src={p.image_url}
@@ -193,9 +195,11 @@ function Index() {
                   </button>
                 ))}
             </div>
+            </div>
           </section>
 
           <section id="categorias-de-produtos" className="mt-6 scroll-mt-4">
+            <div key={activeSection === "categorias-de-produtos" ? `categorias-${pulseKey}` : "categorias-static"} className={activeSection === "categorias-de-produtos" ? "animate-spring-land" : ""}>
             <div className="flex items-end justify-between px-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Escolha uma categoria</p>
@@ -210,10 +214,10 @@ function Index() {
                 const isActive = active === category.name;
                 return (
                   <button
-                      key={category.id}
-                      aria-pressed={isActive}
-                      onClick={() => navigateToSection(`categoria-${category.id}`, 88)}
-                      className={`flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card transition-colors ${
+                    key={category.id}
+                    aria-pressed={isActive}
+                    onClick={() => navigateToSection(`categoria-${category.id}`, 88)}
+                    className={`spring-tactile flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card ${
                       isActive ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/70"
                     }`}
                   >
@@ -222,6 +226,7 @@ function Index() {
                   </button>
                 );
               })}
+            </div>
             </div>
           </section>
 
@@ -244,11 +249,11 @@ function Index() {
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-3 pl-14">
           {categories?.map((c) => (
             <button
-            key={c.id}
-            aria-pressed={active === c.name}
-            onClick={() => navigateToSection(`categoria-${c.id}`, 88)}
-            className="relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          >
+              key={c.id}
+              aria-pressed={active === c.name}
+              onClick={() => navigateToSection(`categoria-${c.id}`, 88)}
+              className="spring-tactile relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
               {c.name}
             </button>
           ))}
@@ -285,8 +290,8 @@ function Index() {
                     </h2>
                     <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {items.map((p) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />)}
+                  <div key={`${c.id}-${query}-${sortPrice}`} className="grid gap-3 sm:grid-cols-2">
+                    {items.map((p, index) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} animationIndex={index} />)}
                   </div>
                 </section>
               );
