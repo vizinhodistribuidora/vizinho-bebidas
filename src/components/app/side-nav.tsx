@@ -18,14 +18,14 @@ export function SideNav() {
       <button
         aria-label="Abrir menu"
         onClick={() => setOpen(true)}
-        className="fixed left-0 top-[20vh] z-40 flex h-14 w-11 items-center justify-center overflow-hidden rounded-r-[10px] border border-l-0 border-primary-dark bg-primary shadow-float transition-all hover:w-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] left-0 z-40 flex h-14 w-11 items-center justify-center overflow-hidden rounded-r-[10px] border border-l-0 border-primary-dark bg-primary shadow-float transition-all hover:w-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span className="relative size-7 overflow-hidden"><img src="/beer-mug-icon.jpg" alt="" className="absolute left-1/2 top-1/2 size-14 max-w-none -translate-x-1/2 -translate-y-1/2 object-cover mix-blend-multiply" /></span>
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="flex w-[82vw] max-w-xs flex-col border-border bg-sidebar p-0 shadow-float [&>button]:hidden">
           <div className="flex items-center justify-between border-b border-border bg-card px-5 py-5">
-            <SheetTitle asChild><div><Logo /></div></SheetTitle>
+            <SheetTitle asChild><div><Logo onClick={() => setOpen(false)} /></div></SheetTitle>
             <SheetClose aria-label="Fechar menu" className="rounded-[8px] p-1.5 text-foreground hover:bg-accent"><X className="size-5" /></SheetClose>
           </div>
           <SheetDescription className="sr-only">Navegação do app</SheetDescription>
