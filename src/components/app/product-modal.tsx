@@ -21,8 +21,10 @@ export function ProductModal({
   const [temp, setTemp] = useState<Temperature>("cold");
   const [hasBottle, setHasBottle] = useState(true);
   const [added, setAdded] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
   const qtyRef = useRef(1);
   const wheelRef = useRef({ y: 0, remainder: 0, scroll: 0 });
+  const wasDraggedRef = useRef(false);
   const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const { add } = useCart();
@@ -141,7 +143,7 @@ export function ProductModal({
 
   return (
     <Dialog open={!!product} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="!grid-cols-1 !flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-[416px] flex-col gap-0 overflow-x-hidden overflow-y-hidden rounded-[10px] border-border bg-card p-0 shadow-float max-sm:!top-auto max-sm:!bottom-0 max-sm:!translate-y-0 max-sm:rounded-b-none [&>button]:hidden">
+      <DialogContent className="!grid-cols-1 !flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-[416px] flex-col gap-0 overflow-x-hidden overflow-y-hidden rounded-[10px] border-border bg-card p-0 shadow-float max-sm:!top-1/2 max-sm:!bottom-auto max-sm:!-translate-y-1/2 max-sm:rounded-[10px] [&>button]:hidden">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
           <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-5">
             <div className="min-w-0 flex-1">
@@ -186,8 +188,8 @@ export function ProductModal({
                 if (event.key === "ArrowDown" || event.key === "ArrowLeft") { event.preventDefault(); changeQty(qtyRef.current - 1); }
               }}
               onPointerDown={(event) => {
-                if ((event.target as HTMLElement).closest("button")) return;
                 wheelRef.current = { y: event.clientY, remainder: 0, scroll: 0 };
+                wasDraggedRef.current = false;
                 event.currentTarget.setPointerCapture(event.pointerId);
               }}
               onPointerMove={(event) => {
@@ -195,13 +197,19 @@ export function ProductModal({
                 const delta = wheelRef.current.y - event.clientY;
                 wheelRef.current.y = event.clientY;
                 wheelRef.current.remainder += delta;
-                const steps = Math.trunc(wheelRef.current.remainder / 38);
+                if (Math.abs(wheelRef.current.remainder) > 5) wasDraggedRef.current = true;
+                const steps = Math.trunc(wheelRef.current.remainder / 22);
                 if (steps) {
-                  wheelRef.current.remainder -= steps * 38;
+                  wheelRef.current.remainder -= steps * 22;
                   changeQty(qtyRef.current + steps);
                 }
+                setDragOffset(wheelRef.current.remainder);
               }}
-              onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+              onPointerUp={(event) => {
+                setDragOffset(0);
+                if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+              }}
+              onPointerCancel={() => setDragOffset(0)}
               className="relative col-span-5 h-[212px] min-w-0 touch-none select-none overflow-hidden rounded-[10px] border border-border bg-muted/80 outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-1/2 z-0 h-[52px] -translate-y-1/2 rounded-[10px] border border-border bg-card shadow-card" />
@@ -214,11 +222,14 @@ export function ProductModal({
                     key={value}
                     type="button"
                     tabIndex={-1}
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={(event) => { event.stopPropagation(); changeQty(value); }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (wasDraggedRef.current) { wasDraggedRef.current = false; return; }
+                      changeQty(value);
+                    }}
                     aria-label={`Selecionar ${value} ${value === 1 ? "unidade" : "unidades"}`}
-                    className={`absolute left-0 z-10 flex h-[38px] w-full items-center justify-center font-extrabold tabular-nums transition-[transform,color,opacity] duration-150 ${value === qty ? "text-2xl text-foreground" : "text-base text-muted-foreground"}`}
-                    style={{ top: "50%", transform: `translateY(calc(-50% + ${offset * 38}px))`, opacity: Math.max(0.2, 1 - Math.abs(offset) * 0.3) }}
+                    className={`absolute left-0 z-10 flex h-[38px] w-full items-center justify-center font-extrabold tabular-nums transition-[transform,color,opacity] duration-75 ${value === qty ? "text-2xl text-foreground" : "text-base text-muted-foreground"}`}
+                    style={{ top: "50%", transform: `translateY(calc(-50% + ${offset * 38 - dragOffset}px))`, opacity: Math.max(0.2, 1 - Math.abs(offset) * 0.3) }}
                   >{value}</button>
                 );
               })}
