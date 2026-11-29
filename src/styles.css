@@ -139,6 +139,23 @@
 @utility shadow-card { box-shadow: var(--shadow-card); }
 @utility shadow-float { box-shadow: var(--shadow-float); }
 
+.hero-sensory-art {
+  z-index: 0;
+  opacity: 0.5;
+  background-image: linear-gradient(90deg, #181211 2%, rgba(24, 18, 17, 0.94) 34%, rgba(24, 18, 17, 0.5) 68%, rgba(24, 18, 17, 0.18) 100%), url("/hero-pour.svg");
+  background-repeat: no-repeat;
+  background-position: center, right -62px center;
+  background-size: cover, auto 125%;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.96) 55%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.96) 55%, transparent 100%);
+  animation: hero-pour-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes hero-pour-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-7px, 3px, 0) scale(1.025); }
+}
+
 @keyframes section-spring-pulse {
   0% { transform: scale(1); }
   35% { transform: scale(1.12); }
@@ -248,7 +265,18 @@
   scale: 0.95;
 }
 
+@media (max-width: 480px) {
+  .hero-sensory-art {
+    opacity: 0.37;
+    background-position: center, right -88px center;
+    background-size: cover, auto 108%;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.98) 63%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.98) 63%, transparent 100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hero-sensory-art,
   .logo-sheen,
   .animate-logo-home-pulse,
   .animate-spring-land,

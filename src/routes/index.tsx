@@ -107,7 +107,8 @@ function Index() {
   return (
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
       <header className="px-3 pb-4 pt-3 sm:px-4">
-        <section className="relative isolate overflow-hidden rounded-[24px] border border-white/10 bg-[#181211] px-4 pb-7 pt-4 text-white shadow-[0_22px_60px_-24px_rgba(53,12,21,0.62)] sm:px-7 sm:pb-9">
+        <section className="hero-sensory relative isolate overflow-hidden rounded-[24px] border border-white/10 bg-[#181211] px-4 pb-7 pt-4 text-white shadow-[0_22px_60px_-24px_rgba(53,12,21,0.62)] sm:px-7 sm:pb-9">
+          <div aria-hidden="true" className="hero-sensory-art pointer-events-none absolute inset-0" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgba(242,182,61,0.22)_0%,rgba(137,54,39,0.10)_38%,transparent_72%)] blur-2xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-44 -left-24 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgba(116,30,42,0.48)_0%,transparent_70%)] blur-2xl" />
           <div className="relative z-30 flex min-h-[82px] items-start justify-between gap-2">

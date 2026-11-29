@@ -1,11 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Home, Layers, Sparkles, User, Lock, X } from "lucide-react";
+import { Layers, Sparkles, User, Lock, X } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetClose } from "@/components/ui/sheet";
 import { Logo } from "./logo";
 
 const links = [
-  { to: "/", label: "Início", icon: Home },
   { to: "/combos", label: "Combos Perfeitos", icon: Layers },
   { to: "/novidades", label: "Novidades", icon: Sparkles },
   { to: "/perfil", label: "Meu Perfil", icon: User },
