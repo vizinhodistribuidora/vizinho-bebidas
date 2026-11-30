@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, ShoppingBasket, Wine } from "lucide-react";
+import { ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, ShoppingBasket, Wine } from "lucide-react";
 import { ProductCard } from "@/components/app/product-card";
 import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
-import { Logo } from "@/components/app/logo";
+import { HeroMotion } from "@/components/HeroMotion";
 import { ProductImage } from "@/components/app/product-image";
 import { StoreStatusBadge } from "@/components/app/store-status-badge";
 import { DeliveryAddressPill } from "@/components/app/delivery-address-pill";
@@ -106,40 +106,13 @@ function Index() {
 
   return (
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
-      <header className="px-3 pb-4 pt-3 sm:px-4">
-        <section className="hero-sensory relative isolate overflow-hidden rounded-[24px] border border-white/10 bg-[#181211] px-4 pb-7 pt-4 text-white shadow-[0_22px_60px_-24px_rgba(53,12,21,0.62)] sm:px-7 sm:pb-9">
-          <div aria-hidden="true" className="hero-sensory-art pointer-events-none absolute inset-0" />
-          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgba(242,182,61,0.22)_0%,rgba(137,54,39,0.10)_38%,transparent_72%)] blur-2xl" />
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-44 -left-24 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgba(116,30,42,0.48)_0%,transparent_70%)] blur-2xl" />
-          <div className="relative z-30 flex min-h-[82px] items-start justify-between gap-2">
-            <Logo />
-            <div className="flex min-w-0 flex-col items-end gap-2 pt-1">
-              <StoreStatusBadge />
-              <DeliveryAddressPill />
-            </div>
-          </div>
-          <div className="relative z-10 mt-6 max-w-lg sm:mt-8">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[#F2B63D]/30 bg-[#F2B63D]/10 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.13em] text-[#F7D889] sm:text-[10px] sm:tracking-[0.16em]">
-              <Zap className="size-3.5 fill-[#F2B63D] text-[#F2B63D]" /> DO VIZINHO DIRETO PRO SEU COPO
-            </p>
-            <h1 className="mt-4 max-w-[14ch] text-[2.2rem] font-extrabold leading-[1.02] tracking-[-0.055em] text-white sm:max-w-[16ch] sm:text-[3rem]">
-              Acabou a gelada?<br />
-              <span className="text-[#F2B63D]">O Vizinho salva o seu rolê.</span>
-            </h1>
-            <p className="mt-3 max-w-[39ch] text-[13px] leading-relaxed text-white/68 sm:text-[15px]">
-              Cerveja trincando, combos e conveniência no São Mateus e região — pediu, chegou sem enrolação.
-            </p>
-            <div className="mt-5 grid grid-cols-1 gap-2.5 min-[390px]:grid-cols-2 sm:mt-6 sm:max-w-[430px]">
-              <button type="button" onClick={() => goToShowcase("categorias-de-produtos")} className="spring-tactile group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#F2B63D] px-4 text-[12px] font-extrabold text-[#1F2126] shadow-[0_8px_24px_-8px_rgba(242,182,61,0.7)] transition hover:bg-[#ffd064]">
-                Pedir Gelada Agora <span aria-hidden="true">🔥</span>
-              </button>
-              <button type="button" onClick={() => goToShowcase("combos-prontos")} className="spring-tactile inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-4 text-[12px] font-bold text-white/95 shadow-sm backdrop-blur-md transition hover:border-white/35 hover:bg-white/[0.12]">
-                Combos do Rolê <ArrowRight className="size-3.5" />
-              </button>
-            </div>
-          </div>
-        </section>
-        <div className="mt-4 flex gap-2">
+      <header>
+        <HeroMotion onCtaClick={() => goToShowcase("categorias-de-produtos")} />
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
+          <StoreStatusBadge />
+          <DeliveryAddressPill />
+        </div>
+        <div className="mt-4 flex gap-2 px-3 pb-4 sm:px-4">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 py-3 shadow-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
@@ -161,7 +134,7 @@ function Index() {
             <ArrowUpDown className="size-4" />
           </button>
         </div>
-        {sortPrice && <p className="mt-2 px-1 text-xs font-semibold text-muted-foreground">Produtos ordenados pelo menor preço.</p>}
+        {sortPrice && <p className="-mt-2 px-4 pb-4 text-xs font-semibold text-muted-foreground">Produtos ordenados pelo menor preço.</p>}
       </header>
 
       {!normalizedQuery && (
