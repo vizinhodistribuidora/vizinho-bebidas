@@ -12,21 +12,39 @@ export function StoreStatusBadge() {
     return () => window.clearInterval(interval);
   }, []);
 
-  if (isLoading || isError || !settings) {
+  if (isLoading) {
     return (
-      <span className="inline-flex min-h-11 items-center gap-2 border-l-4 border-[#f2b63d] bg-[#1f2126] px-3.5 py-2 text-xs font-bold text-white shadow-[3px_3px_0px_#f2b63d]">
-        <Clock className="size-4 text-[#f2b63d]" />
-        {isLoading ? "Conferindo funcionamento" : "Horário indisponível"}
+      <span className="flex items-center gap-1.5 rounded-full border border-[#1F2126]/15 bg-white px-3 py-2 text-[10px] font-semibold text-[#1F2126]">
+        <Clock className="size-3" />
+        Verificando horário
+      </span>
+    );
+  }
+
+  if (isError || !settings) {
+    return (
+      <span className="flex items-center gap-1.5 rounded-full border border-[#1F2126]/15 bg-white px-3 py-2 text-[10px] font-semibold text-[#1F2126]">
+        <Clock className="size-3" />
+        Horário indisponível
       </span>
     );
   }
 
   const status = isStoreOpen(settings.hours_mode, settings.operating_hours);
 
+  if (status.isOpen) {
+    return (
+      <span className="flex items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-[10px] font-bold text-emerald-800">
+        <CheckCircle2 className="size-3 text-emerald-700" />
+        {status.closeTimeDisplay === "Forçado" ? "Aberto agora" : `Aberto até ${status.closeTimeDisplay}`}
+      </span>
+    );
+  }
+
   return (
-    <span className={`inline-flex min-h-11 items-center gap-2 border-l-4 px-3.5 py-2 text-xs font-extrabold shadow-[3px_3px_0px_#1f2126] ${status.isOpen ? "border-emerald-700 bg-[#dff0df] text-[#173e25]" : "border-[#ff0000] bg-[#f8e5df] text-[#651f1a]"}`}>
-      {status.isOpen ? <CheckCircle2 className="size-4 shrink-0 text-emerald-800" /> : <XCircle className="size-4 shrink-0 text-[#c3261c]" />}
-      <span>{status.isOpen ? (status.closeTimeDisplay === "Forçado" ? "Aberto agora" : `Aberto até ${status.closeTimeDisplay}`) : "Fechado agora"}</span>
+    <span className="flex items-center gap-1.5 rounded-full border border-rose-700/20 bg-rose-50 px-3 py-2 text-[10px] font-bold text-rose-800">
+      <XCircle className="size-3 text-rose-700" />
+      Fechado
     </span>
   );
 }
