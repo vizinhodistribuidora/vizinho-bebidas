@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { motion, MotionConfig, type Variants } from "framer-motion";
-import { ArrowDownRight } from "lucide-react";
+import { ArrowDownRight, Beer, CupSoda, Zap, Wine, Snowflake } from "lucide-react";
 
 const C = { bg: "#1f2126", red: "#ff0000", gold: "#f2b63d", white: "#ffffff" } as const;
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -33,6 +33,7 @@ const PARTICLES = Array.from({ length: 16 }, (_, i) => {
 });
 const lineReveal: Variants = { hidden: { y: "110%", rotate: 3 }, show: { y: "0%", rotate: 0, transition: { duration: 0.75, ease: EASE } } };
 const fadeUp: Variants = { hidden: { y: 18, opacity: 0 }, show: { y: 0, opacity: 1, transition: { duration: 0.5, ease: EASE } } };
+const HERO_ICONS = [Beer, CupSoda, Zap, Wine, Snowflake];
 
 function LogoImage({ alt }: { alt: string }) {
   return <img src={LOGO_SRC} alt={alt} draggable={false} fetchPriority="high" className="block h-auto w-auto max-h-full max-w-full object-contain p-2" />;
@@ -94,18 +95,21 @@ export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
           {phase !== "intro" && <button type="button" onClick={replayIntro} aria-label="Vizinho Distribuidora — rever abertura" className="grid size-full place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2b63d]"><motion.span layoutId={LOGO_LAYOUT_ID} transition={{ layout: { duration: 0.65, ease: EASE } }} className="relative z-10 grid size-full place-items-center"><LogoImage alt="Vizinho Distribuidora" /></motion.span></button>}
         </div>
         <div className="my-auto flex w-full flex-col items-center pt-2">
-          <motion.p variants={fadeUp} className="mb-3 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-[#f2b63d]">Seu brinde tem endereço certo</motion.p>
+          <motion.p variants={fadeUp} className="mb-3 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-[#f2b63d]">Sua distribuidora no bairro</motion.p>
           <h1 className="max-w-full font-display font-black uppercase leading-[0.88] tracking-[-0.065em]">
-            <span className="block overflow-hidden"><motion.span variants={lineReveal} className="block whitespace-nowrap text-[clamp(2.5rem,11.8vw,5.2rem)] text-white">BATEU A SEDE?</motion.span></span>
-            <span className="mt-2 block overflow-hidden"><motion.span variants={lineReveal} className="block whitespace-nowrap text-[clamp(2.5rem,11.8vw,5.2rem)] text-[#f2b63d]">CHAMA O VIZINHO.</motion.span></span>
+            <span className="block overflow-hidden"><motion.span variants={lineReveal} className="block whitespace-nowrap text-[clamp(2.55rem,12vw,5.35rem)] text-white">BATEU A SEDE?</motion.span></span>
+            <span className="mt-2 block overflow-hidden"><motion.span variants={lineReveal} className="block whitespace-nowrap text-[clamp(2.55rem,12vw,5.35rem)] text-[#f2b63d]">O VIZINHO RESOLVE.</motion.span></span>
           </h1>
-          <motion.p variants={fadeUp} className="mt-5 max-w-[32ch] text-base font-medium leading-relaxed text-white/75 sm:text-lg">A gente chega junto — e a gelada chega primeiro.</motion.p>
-          <motion.div variants={fadeUp} className="mt-7 pb-3">
+          <motion.p variants={fadeUp} className="mt-5 max-w-[32ch] text-base font-medium leading-relaxed text-white/75 sm:text-lg">Cerveja, bebidas e conveniência com entrega no seu bairro.</motion.p>
+          <motion.div variants={fadeUp} className="mt-6 flex items-center justify-center gap-2.5" aria-label="Categorias da loja">
+            {HERO_ICONS.map((Icon, index) => <motion.span key={index} initial={{ opacity: 0, y: 10, scale: 0.75 }} animate={ready ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 10, scale: 0.75 }} transition={{ duration: 0.38, delay: ready ? 0.38 + index * 0.09 : 0, ease: EASE }} className="grid size-9 place-items-center text-[#f2b63d]"><Icon className="size-4" strokeWidth={1.8} /></motion.span>)}
+          </motion.div>
+          <motion.div variants={fadeUp} className="mt-6 pb-3">
             <motion.button type="button" onClick={handleCta} whileTap={{ scale: 0.97 }} className="group inline-flex h-[58px] items-center gap-8 rounded-full border border-[#f2b63d]/70 bg-[#f2b63d] px-7 text-[13px] font-extrabold uppercase tracking-[0.12em] text-[#1f2126] shadow-[0_4px_0_#9d6420] transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-0.5 hover:bg-[#ffca57] hover:shadow-[0_6px_0_#9d6420] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
               <span>Escolher bebidas</span><span className="grid size-8 place-items-center rounded-full bg-[#1f2126] text-[#f2b63d] transition-transform duration-300 group-hover:translate-x-1"><ArrowDownRight className="size-4" /></span>
             </motion.button>
           </motion.div>
-          <motion.div variants={fadeUp} className="mt-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/55"><span className="h-px w-8 bg-[#f2b63d]/60" />No seu bairro, no seu ritmo<span className="h-px w-8 bg-[#f2b63d]/60" /></motion.div>
+          <motion.div variants={fadeUp} className="mt-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/55"><span className="h-px w-8 bg-[#f2b63d]/60" />Entrega no bairro<span className="h-px w-8 bg-[#f2b63d]/60" /></motion.div>
         </div>
       </motion.div>
       {introActive && <IntroOverlay phase={phase === "intro" ? "intro" : "drain"} />}
