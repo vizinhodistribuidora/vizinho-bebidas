@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CombosRouteImport } from './routes/combos'
+import { Route as MontarComboRouteImport } from './routes/montar-combo'
 import { Route as NovidadesRouteImport } from './routes/novidades'
 import { Route as PerfilRouteImport } from './routes/perfil'
 
@@ -36,6 +37,11 @@ const CombosRoute = CombosRouteImport.update({
   path: '/combos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MontarComboRoute = MontarComboRouteImport.update({
+  id: '/montar-combo',
+  path: '/montar-combo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NovidadesRoute = NovidadesRouteImport.update({
   id: '/novidades',
   path: '/novidades',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/combos': typeof CombosRoute
+  '/montar-combo': typeof MontarComboRoute
   '/novidades': typeof NovidadesRoute
   '/perfil': typeof PerfilRoute
 }
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/combos': typeof CombosRoute
+  '/montar-combo': typeof MontarComboRoute
   '/novidades': typeof NovidadesRoute
   '/perfil': typeof PerfilRoute
 }
@@ -69,20 +77,36 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/combos': typeof CombosRoute
+  '/montar-combo': typeof MontarComboRoute
   '/novidades': typeof NovidadesRoute
   '/perfil': typeof PerfilRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/checkout' | '/combos' | '/novidades' | '/perfil'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/checkout'
+    | '/combos'
+    | '/montar-combo'
+    | '/novidades'
+    | '/perfil'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/checkout' | '/combos' | '/novidades' | '/perfil'
+  to:
+    | '/'
+    | '/admin'
+    | '/checkout'
+    | '/combos'
+    | '/montar-combo'
+    | '/novidades'
+    | '/perfil'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/checkout'
     | '/combos'
+    | '/montar-combo'
     | '/novidades'
     | '/perfil'
   fileRoutesById: FileRoutesById
@@ -92,6 +116,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   CheckoutRoute: typeof CheckoutRoute
   CombosRoute: typeof CombosRoute
+  MontarComboRoute: typeof MontarComboRoute
   NovidadesRoute: typeof NovidadesRoute
   PerfilRoute: typeof PerfilRoute
 }
@@ -126,6 +151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CombosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/montar-combo': {
+      id: '/montar-combo'
+      path: '/montar-combo'
+      fullPath: '/montar-combo'
+      preLoaderRoute: typeof MontarComboRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/novidades': {
       id: '/novidades'
       path: '/novidades'
@@ -148,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   CheckoutRoute: CheckoutRoute,
   CombosRoute: CombosRoute,
+  MontarComboRoute: MontarComboRoute,
   NovidadesRoute: NovidadesRoute,
   PerfilRoute: PerfilRoute,
 }

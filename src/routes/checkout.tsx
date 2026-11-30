@@ -13,6 +13,7 @@ import { useStoreSettings } from "@/hooks/use-store-settings";
 import { supabase } from "@/lib/supabase";
 import { brl } from "@/lib/format";
 import { cartSummary } from "@/lib/cart";
+import { saveLastOrder } from "@/lib/last-order";
 import { deliveryQuote } from "@/lib/checkout";
 import { geocodeAddress } from "@/lib/address";
 import { isStoreOpen } from "@/lib/store-settings";
@@ -124,6 +125,7 @@ function CheckoutForm() {
     try {
       const result = await finish.mutateAsync(submitted);
       setReceipt(result);
+      saveLastOrder(items);
       clear();
       try { localStorage.removeItem("vizinho-checkout-request"); } catch { /* Optional cleanup. */ }
       if (popup) popup.location.href = result.url;
