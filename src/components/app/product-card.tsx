@@ -123,8 +123,8 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen: () 
           onClick={handleQuickAdd}
           disabled={soldOut}
           {...tap}
-          className={`absolute bottom-1.5 right-1.5 flex size-10 items-center justify-center border-2 shadow-[3px_3px_0_#ff0000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark ${
-            soldOut ? "cursor-not-allowed border-border bg-muted text-muted-foreground shadow-none" : "border-primary bg-primary text-primary-foreground"
+          className={`absolute bottom-1.5 right-1.5 flex size-9 items-center justify-center rounded-[8px] text-primary-foreground shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-dark ${
+            soldOut ? "bg-muted cursor-not-allowed" : "bg-primary"
           }`}
         >
           <Plus className="size-5" />
