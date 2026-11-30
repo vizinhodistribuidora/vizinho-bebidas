@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, ShoppingBasket, Wine } from "lucide-react";
+import { ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, Wine, CupSoda, Martini, GlassWater, Cigarette } from "lucide-react";
 import { ProductCard } from "@/components/app/product-card";
 import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
@@ -31,16 +31,16 @@ export const Route = createFileRoute("/")({
 const categoryIcons: Record<string, typeof Beer> = {
   "Cerveja Latão": Beer,
   "Cerveja Garrafa": Beer,
-  Refrigerante: Beer,
+  Refrigerante: CupSoda,
   Energético: Zap,
-  "Gelo e Carvão": ShoppingBasket,
+  "Gelo e Carvão": GlassWater,
   Whisky: Wine,
-  Gin: Wine,
-  Vodka: Wine,
-  Licor: Wine,
+  Gin: Martini,
+  Vodka: Martini,
+  Licor: GlassWater,
   Vinho: Wine,
   Cachaça: Wine,
-  Cigarro: ShoppingBasket,
+  Cigarro: Cigarette,
 };
 
 function Index() {
@@ -108,7 +108,7 @@ function Index() {
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
       <header className="bg-[#F6F5F2]">
         <HeroMotion onCtaClick={() => goToShowcase("categorias-de-produtos")} />
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
+        <div className="relative z-10 mx-3 -mt-7 flex flex-col gap-2 border-t-4 border-[#f2b63d] bg-[#FAF9F6] p-3 shadow-[4px_4px_0px_#1f2126] sm:mx-4 sm:flex-row sm:items-center sm:justify-between">
           <StoreStatusBadge />
           <DeliveryAddressPill />
         </div>
@@ -126,9 +126,10 @@ function Index() {
           <button
             type="button"
             aria-label={sortPrice ? "Ordenar por destaque" : "Ordenar por menor preço"}
+            aria-pressed={sortPrice}
             onClick={() => setSortPrice((current) => !current)}
-            className={`flex size-12 shrink-0 items-center justify-center rounded-[10px] border font-bold shadow-card transition-colors ${
-              sortPrice ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"
+            className={`spring-tactile flex size-12 shrink-0 items-center justify-center border-2 border-[#1f2126] font-black shadow-[3px_3px_0px_#f2b63d] transition-colors ${
+              sortPrice ? "bg-[#1f2126] text-[#f2b63d]" : "bg-[#f2b63d] text-[#1f2126]"
             }`}
           >
             <ArrowUpDown className="size-4" />
@@ -185,7 +186,7 @@ function Index() {
                 {categories?.map((category) => {
                   const Icon = categoryIcons[category.name] ?? Beer;
                   const isActive = active === category.name;
-                  return <button key={category.id} aria-pressed={isActive} onClick={() => navigateToSection(`categoria-${category.id}`, 88)} className={`spring-tactile flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card ${isActive ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/70"}`}><Icon className="size-5" /><span className="whitespace-nowrap text-xs font-bold">{category.name}</span></button>;
+                  return <button key={category.id} aria-pressed={isActive} onClick={() => navigateToSection(`categoria-${category.id}`, 88)} className={`spring-tactile flex min-w-[108px] flex-col items-center gap-2 border-2 px-4 py-3 shadow-[3px_3px_0px_#1f2126] ${isActive ? "border-[#1f2126] bg-[#f2b63d] text-[#1f2126]" : "border-[#1f2126]/15 bg-[#FAF9F6] text-[#1f2126] hover:border-[#1f2126]"}`}><Icon className="size-5" /><span className="whitespace-nowrap text-xs font-extrabold">{category.name}</span></button>;
                 })}
               </div>
             </div>

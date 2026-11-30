@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { motion, MotionConfig, type Transition, type Variants } from "framer-motion";
-import { Check, MapPin, Smartphone } from "lucide-react";
-
 const C = { bg: "#1f2126", red: "#ff0000", gold: "#f2b63d", white: "#ffffff" } as const;
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const HEAVY_SPRING = { type: "spring", stiffness: 420, damping: 20, mass: 1.2 } as const;
@@ -153,32 +151,28 @@ export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-label="Vizinho Distribuidora" className="relative w-full overflow-x-hidden bg-[#F6F5F2] text-[#1F2126]">
-        <div aria-hidden="true" className="absolute inset-0 bg-[#f2b63d]" style={{ clipPath: CUT_OUTER }} />
-        <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#FAF9F6]" style={{ clipPath: CUT_INNER }} />
-        <motion.div className="relative flex min-h-[min(100dvh,640px)] flex-col px-5 pb-16 pt-5 sm:px-8" variants={container} initial="hidden" animate={ready ? "show" : "hidden"}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="relative z-10 size-[88px] shrink-0 sm:size-24">
-              {phase !== "intro" && <button type="button" onClick={replayIntro} aria-label="Vizinho Distribuidora — rever abertura" className="grid size-full place-items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2b63d]"><motion.span layoutId={LOGO_LAYOUT_ID} transition={{ layout: { duration: 0.65, ease: EASE } }} className="relative z-10 grid size-full place-items-center"><LogoImage alt="Vizinho Distribuidora" /></motion.span></button>}
-            </div>
-            <motion.div variants={fadeUp} className="mt-1 flex shrink-0 items-center gap-2 rounded-full bg-[#1f2126] px-3.5 py-2 text-[11px] font-black uppercase tracking-tight text-white shadow-[3px_3px_0px_#f2b63d] sm:text-xs"><span aria-hidden="true" className="size-2 rounded-full bg-[#F2B63D]" />Entrega local rápida</motion.div>
+      <section aria-label="Vizinho Distribuidora" className="relative w-full overflow-hidden bg-[#1f2126] text-white">
+        <div aria-hidden="true" className="absolute inset-0 bg-[#ff0000]" style={{ clipPath: CUT_OUTER }} />
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#1f2126]" style={{ clipPath: CUT_INNER }} />
+        <div aria-hidden="true" className="hero-orbit absolute right-[-3rem] top-24 size-52 rounded-full border-[14px] border-[#f2b63d]/40 sm:right-[-1rem] sm:top-20 sm:size-64" />
+        <div aria-hidden="true" className="hero-orbit hero-orbit-delayed absolute right-10 top-40 size-24 rotate-12 border-[10px] border-[#ff0000]/70 sm:right-24 sm:top-44 sm:size-32" />
+        <motion.div className="relative flex min-h-[min(100dvh,640px)] flex-col items-center px-5 pb-16 pt-5 text-center sm:px-8" variants={container} initial="hidden" animate={ready ? "show" : "hidden"}>
+          <div className="relative z-10 grid size-36 shrink-0 place-items-center sm:size-48">
+            {phase !== "intro" && <button type="button" onClick={replayIntro} aria-label="Vizinho Distribuidora — rever abertura" className="grid size-full place-items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2b63d]"><motion.span layoutId={LOGO_LAYOUT_ID} transition={{ layout: { duration: 0.65, ease: EASE } }} className="relative z-10 grid size-full place-items-center"><LogoImage alt="Vizinho Distribuidora" /></motion.span></button>}
           </div>
 
-          <div className="mt-auto pt-8">
-            <h1 className="max-w-full font-black uppercase tracking-[-0.075em]">
-              <span className="block overflow-hidden"><motion.span variants={lineReveal} className="block origin-bottom-left whitespace-nowrap text-[clamp(2rem,12vw,5.25rem)] leading-none text-[#1f2126]">TRINCANDO</motion.span></span>
-              <span className="mt-2 inline-block max-w-full -skew-x-6 overflow-hidden pb-2 pr-2"><motion.span variants={lineReveal} className="block whitespace-nowrap bg-[#f2b63d] px-3 py-1 text-[clamp(2rem,10vw,5rem)] leading-none text-[#1f2126] shadow-[5px_5px_0px_#ff0000]">DE GELADA.</motion.span></span>
+          <div className="relative z-10 mt-auto flex w-full max-w-2xl flex-col items-center pt-6">
+            <motion.p variants={fadeUp} className="mb-3 inline-flex items-center gap-2 border-l-[5px] border-[#ff0000] bg-[#1f2126] px-3 py-2 text-[11px] font-black uppercase tracking-[0.12em] text-white shadow-[3px_3px_0px_#f2b63d]">É só chamar o Vizinho</motion.p>
+            <h1 className="max-w-full font-black uppercase leading-[0.88] tracking-[-0.075em]">
+              <span className="block overflow-hidden"><motion.span variants={lineReveal} className="block text-[clamp(2.45rem,12vw,5.7rem)] text-white">BATEU A SEDE?</motion.span></span>
+              <span className="mt-2 block overflow-hidden"><motion.span variants={lineReveal} className="block text-[clamp(2.3rem,10vw,4.9rem)] text-white">CHAMA O</motion.span></span>
+              <span className="mt-2 inline-block max-w-full -skew-x-3 overflow-hidden pb-2 pr-2"><motion.span variants={lineReveal} className="block bg-[#f2b63d] px-3 py-2 text-[clamp(2.5rem,12vw,5.8rem)] text-[#1f2126] shadow-[5px_5px_0px_#ff0000]">VIZINHO.</motion.span></span>
             </h1>
-            <motion.p variants={fadeUp} className="mt-4 max-w-[34ch] text-base font-semibold text-[#1F2126]/80 sm:text-lg">Do freezer direto pra sua porta. Sem enrolação.</motion.p>
-            <motion.ul variants={fadeUp} className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-[#1F2126] sm:text-sm">
-              <li className="inline-flex items-center gap-1.5 rounded-full border border-[#1F2126]/10 bg-white/80 px-3 py-2"><Check className="size-4 text-[#ff0000]" />Bebida gelada</li>
-              <li className="inline-flex items-center gap-1.5 rounded-full border border-[#1F2126]/10 bg-white/80 px-3 py-2"><MapPin className="size-4 text-[#ff0000]" />Entrega no bairro</li>
-              <li className="inline-flex items-center gap-1.5 rounded-full border border-[#1F2126]/10 bg-white/80 px-3 py-2"><Smartphone className="size-4 text-[#ff0000]" />Peça em poucos toques</li>
-            </motion.ul>
+            <motion.p variants={fadeUp} className="mt-5 max-w-[38ch] text-base font-semibold text-white/80 sm:text-lg">A gelada do bairro chega junto. Escolha a sua e deixa o resto com a gente.</motion.p>
             <motion.div variants={fadeUp} className="mt-6 pb-3">
-              <motion.button type="button" onClick={handleCta} variants={ctaVariants} initial="rest" animate="rest" whileHover="hover" whileTap="tap" className="relative inline-flex h-14 items-center justify-center overflow-hidden bg-[#f2b63d] px-8 text-base font-black uppercase tracking-tight text-[#1f2126] shadow-[5px_5px_0px_#ff0000] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1f2126]">
-                <span className="relative">VER BEBIDAS</span>
-                <motion.span aria-hidden="true" variants={ctaFill} transition={FILL_TRANSITION} className="absolute inset-0 bg-[#ff0000]"><svg viewBox="0 0 120 8" preserveAspectRatio="none" className="absolute bottom-full left-0 block h-2 w-full"><path d="M0 8 V4 q15 -8 30 0 t30 0 t30 0 t30 0 V8 Z" fill={C.red} /></svg><span className="absolute inset-0 overflow-hidden"><motion.span variants={ctaFillCounter} transition={FILL_TRANSITION} className="absolute inset-0 grid place-items-center text-white">VER BEBIDAS</motion.span></span></motion.span>
+              <motion.button type="button" onClick={handleCta} variants={ctaVariants} initial="rest" animate="rest" whileHover="hover" whileTap="tap" className="relative inline-flex h-14 items-center justify-center overflow-hidden border-2 border-[#1f2126] bg-[#f2b63d] px-4 text-xs font-black uppercase tracking-tight text-[#1f2126] shadow-[5px_5px_0px_#ff0000] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1f2126] sm:px-7 sm:text-base">
+                <span className="relative">ESCOLHER MINHA GELADA <span aria-hidden="true">↗</span></span>
+                <motion.span aria-hidden="true" variants={ctaFill} transition={FILL_TRANSITION} className="absolute inset-0 bg-[#ff0000]"><svg viewBox="0 0 120 8" preserveAspectRatio="none" className="absolute bottom-full left-0 block h-2 w-full"><path d="M0 8 V4 q15 -8 30 0 t30 0 t30 0 t30 0 V8 Z" fill={C.red} /></svg><span className="absolute inset-0 overflow-hidden"><motion.span variants={ctaFillCounter} transition={FILL_TRANSITION} className="absolute inset-0 grid place-items-center text-white">ESCOLHER MINHA GELADA ↗</motion.span></span></motion.span>
               </motion.button>
             </motion.div>
           </div>
