@@ -3,7 +3,7 @@ import type { Product } from "./database.types";
 import type { PublicCombo } from "@/hooks/use-public-combos";
 import { brl } from "./format";
 
-export const cartKey = (item: Pick<CartItem, "id" | "temperature" | "has_bottle">) => `${item.id}:${item.temperature}:${item.has_bottle}`;
+export const cartKey = (item: Pick<CartItem, "id" | "temperature" | "has_bottle"> & Partial<Pick<CartItem, "flavor">>) => `${item.id}:${item.temperature}:${item.has_bottle}:${item.flavor ?? ""}`;
 
 export function requirements(item: CartItem, products: Product[], combos: PublicCombo[]) {
   const product = products.find((p) => p.id === item.id);
@@ -34,7 +34,7 @@ export function itemLimit(item: CartItem, items: CartItem[], products: Product[]
 }
 
 export function itemDetails(item: CartItem) {
-  return [item.temperature === "cold" ? "Gelada" : item.temperature === "ambient" ? "Natural" : "", item.is_returnable ? item.has_bottle ? "Tenho casco para troca" : "Casco incluído no preço" : ""].filter(Boolean).join(" · ");
+  return [item.flavor ? `Sabor: ${item.flavor}` : "", item.temperature === "cold" ? "Gelada" : item.temperature === "ambient" ? "Natural" : "", item.is_returnable ? item.has_bottle ? "Tenho casco para troca" : "Casco incluído no preço" : ""].filter(Boolean).join(" · ");
 }
 
 export function cartSummary(items: CartItem[]) {

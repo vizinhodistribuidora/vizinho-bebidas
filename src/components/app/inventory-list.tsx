@@ -22,39 +22,30 @@ export function InventoryList() {
   const categoryItems = categories.data ?? [];
   const visible = useMemo(() => (products.data ?? []).filter((product) => {
     const category = categoryItems.find((item) => item.id === product.category_id);
-    return product.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) &&
-      (categoryFilter === "all" || product.category_id === categoryFilter) && Boolean(category);
+    return product.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) && (categoryFilter === "all" || product.category_id === categoryFilter) && Boolean(category);
   }), [products.data, categoryItems, search, categoryFilter]);
 
   const increment = async (product: Product, field: "stock_ambient" | "stock_cold", amount: number) => {
     setPending((state) => ({ ...state, [`${product.id}-${field}`]: true }));
-    try {
-      await updateProduct.mutateAsync({ id: product.id, changes: { [field]: Math.max(0, product[field] + amount) } });
-    } catch {
-      // Mutation restores the cached value and notifies the user.
-    } finally {
-      setPending((state) => ({ ...state, [`${product.id}-${field}`]: false }));
-    }
+    try { await updateProduct.mutateAsync({ id: product.id, changes: { [field]: Math.max(0, product[field] + amount) } }); }
+    catch { /* Mutation restores the cached value and notifies the user. */ }
+    finally { setPending((state) => ({ ...state, [`${product.id}-${field}`]: false })); }
   };
-
+  const toggleFlavor = async (product: Product, flavorName: string, available: boolean) => {
+    setPending((state) => ({ ...state, [`${product.id}-flavors`]: true }));
+    const flavors = product.flavors.map((flavor) => flavor.name === flavorName ? { ...flavor, available } : flavor);
+    try { await updateProduct.mutateAsync({ id: product.id, changes: { flavors } }); }
+    catch { /* Mutation restores the cached value and notifies the user. */ }
+    finally { setPending((state) => ({ ...state, [`${product.id}-flavors`]: false })); }
+  };
   const findPhoto = async (product: Product, quiet = false) => {
     const category = categoryItems.find((item) => item.id === product.category_id)?.name ?? "";
-    try {
-      await searchProductPhoto.mutateAsync({ product, category });
-      if (!quiet) toast.success(`Foto atualizada: ${product.name}`);
-      return true;
-    } catch (error) {
-      if (!quiet) toast.error(`${product.name}: ${error instanceof Error ? error.message : "não foi possível buscar a foto."}`);
-      return false;
-    }
+    try { await searchProductPhoto.mutateAsync({ product, category }); if (!quiet) toast.success(`Foto atualizada: ${product.name}`); return true; }
+    catch (error) { if (!quiet) toast.error(`${product.name}: ${error instanceof Error ? error.message : "não foi possível buscar a foto."}`); return false; }
   };
-
   const findMissingPhotos = async () => {
     const missing = (products.data ?? []).filter((product) => !product.image_url?.trim());
-    if (!missing.length) {
-      toast.info("Todos os produtos já têm foto.");
-      return;
-    }
+    if (!missing.length) { toast.info("Todos os produtos já têm foto."); return; }
     setPhotoBatch({ current: 0, total: missing.length, failed: 0 });
     let failed = 0;
     try {
@@ -64,13 +55,9 @@ export function InventoryList() {
         setPhotoBatch({ current: index + 1, total: missing.length, failed });
         if (index < missing.length - 1) await new Promise((resolve) => window.setTimeout(resolve, 1200));
       }
-    } finally {
-      setPhotoBatch(null);
-    }
-    const successful = missing.length - failed;
-    toast.success(`Lote concluído: ${successful} foto(s) atualizada(s), ${failed} sem foto.`);
+    } finally { setPhotoBatch(null); }
+    toast.success(`Lote concluído: ${missing.length - failed} foto(s) atualizada(s), ${failed} sem foto.`);
   };
-
   const controls = (product: Product, field: "stock_ambient" | "stock_cold", label: string) => {
     const low = product[field] <= product.low_stock_alert;
     const busy = pending[`${product.id}-${field}`] ?? false;
@@ -88,9 +75,10 @@ export function InventoryList() {
     {visible.length === 0 ? <div className="rounded-[10px] border border-border bg-card p-8 text-center"><PackagePlus className="mx-auto mb-2 size-6 text-muted-foreground" /><p className="text-sm font-semibold">{products.data?.length ? "Nenhum produto encontrado." : "Seu estoque está vazio."}</p><p className="mt-1 text-xs text-muted-foreground">Cadastre um produto ou ajuste os filtros.</p></div> : <div className="space-y-2">{visible.map((product) => {
       const category = categoryItems.find((item) => item.id === product.category_id)!;
       const photoBusy = searchProductPhoto.isPending && searchProductPhoto.variables?.product.id === product.id;
+      const flavorBusy = pending[`${product.id}-flavors`] ?? false;
       return <article key={product.id} className="grid gap-3 rounded-[10px] border border-border bg-card p-3 shadow-card sm:grid-cols-[56px_minmax(0,1fr)_auto] sm:items-center">
         {product.image_url ? <img src={product.image_url} alt="" loading="lazy" className="size-14 rounded-[8px] object-cover" /> : <div className="flex size-14 items-center justify-center rounded-[8px] bg-muted text-muted-foreground"><PackagePlus className="size-5" /></div>}
-        <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-bold">{product.name}</p><span className={`rounded-[6px] px-2 py-0.5 text-[10px] font-bold ${product.is_active ? "bg-primary/30 text-foreground" : "bg-muted text-muted-foreground"}`}>{product.is_active ? "Ativo" : "Pausado"}</span></div><p className="text-xs text-muted-foreground">{category.name} · {brl(product.promo_price ?? product.price)}{product.promo_price !== null && <span className="ml-1 line-through">{brl(product.price)}</span>}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{product.temperature_mode === "dual" && controls(product, "stock_ambient", "Geral")}{product.temperature_mode !== "none" && controls(product, "stock_cold", "Gelado")}{product.temperature_mode === "none" && controls(product, "stock_ambient", "Estoque")}</div></div>
+        <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-bold">{product.name}</p><span className={`rounded-[6px] px-2 py-0.5 text-[10px] font-bold ${product.is_active ? "bg-primary/30 text-foreground" : "bg-muted text-muted-foreground"}`}>{product.is_active ? "Ativo" : "Pausado"}</span></div><p className="text-xs text-muted-foreground">{category.name} · {brl(product.promo_price ?? product.price)}{product.promo_price !== null && <span className="ml-1 line-through">{brl(product.price)}</span>}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{product.temperature_mode === "dual" && controls(product, "stock_ambient", "Geral")}{product.temperature_mode !== "none" && controls(product, "stock_cold", "Gelado")}{product.temperature_mode === "none" && controls(product, "stock_ambient", "Estoque")}</div>{product.flavor_mode === "multiple" && <div className="mt-3 space-y-2 border-t border-border pt-2"><p className="text-[11px] font-bold text-muted-foreground">Sabores disponíveis</p>{product.flavors.map((flavor) => <label key={flavor.name} className="flex items-center gap-2 text-xs"><Switch checked={flavor.available} aria-label={`${flavor.available ? "Desativar" : "Ativar"} sabor ${flavor.name} de ${product.name}`} disabled={updateProduct.isPending} onCheckedChange={(checked) => void toggleFlavor(product, flavor.name, checked)} />{flavor.name}<span className={flavor.available ? "text-emerald-600" : "text-muted-foreground"}>{flavor.available ? "Disponível" : "Indisponível"}</span></label>)}</div>}</div>
         <div className="flex items-center justify-end gap-2"><label className="flex items-center gap-2 text-xs font-semibold">{product.is_active ? "Ativo" : "Pausado"}<Switch checked={product.is_active} aria-label={`${product.is_active ? "Pausar" : "Ativar"} ${product.name}`} disabled={updateProduct.isPending} onCheckedChange={(checked) => updateProduct.mutate({ id: product.id, changes: { is_active: checked } })} /></label><Button variant="outline" size="icon" aria-label={`${product.image_url ? "Buscar outra foto de" : "Buscar foto de"} ${product.name}`} title={product.image_url ? "Buscar outra foto" : "Buscar foto"} disabled={photoBusy || photoBatch !== null} onClick={() => void findPhoto(product)}><ImagePlus className="size-4" /></Button><Button variant="outline" size="icon" aria-label={`Editar ${product.name}`} onClick={() => { setEditing(product); setFormOpen(true); }}><Pencil /></Button></div>
       </article>;
     })}</div>}

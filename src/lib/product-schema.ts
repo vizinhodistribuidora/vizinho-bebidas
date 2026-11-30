@@ -12,6 +12,10 @@ export const productSchema = z.object({
   image_url: z.string().optional().nullable(),
   volume_label: z.string().optional().nullable(),
   temperature_mode: z.enum(["dual", "always_cold", "none"]),
+  flavor_mode: z.enum(["single", "multiple"]),
+  flavors: z.array(z.object({ name: z.string().trim().min(1), available: z.boolean() })).superRefine((flavors, context) => {
+    if (flavors.some((flavor) => !flavor.name)) context.addIssue({ code: "custom", message: "Informe o nome de cada sabor." });
+  }),
   stock_cold: optionalNonNegativeInt,
   stock_ambient: optionalNonNegativeInt,
   low_stock_alert: optionalNonNegativeInt,
@@ -25,6 +29,12 @@ export const productSchema = z.object({
   }
   if (value.is_returnable && (value.bottle_deposit_price === "" || value.bottle_deposit_price === undefined || value.bottle_deposit_price === null)) {
     context.addIssue({ code: "custom", path: ["bottle_deposit_price"], message: "Informe o valor do casco retornável." });
+  }
+  if (value.flavor_mode === "multiple" && value.flavors.length < 2) {
+    context.addIssue({ code: "custom", path: ["flavors"], message: "Cadastre pelo menos dois sabores ou selecione sabor único." });
+  }
+  if (new Set(value.flavors.map((flavor) => flavor.name.toLocaleLowerCase())).size !== value.flavors.length) {
+    context.addIssue({ code: "custom", path: ["flavors"], message: "Remova sabores repetidos." });
   }
 });
 

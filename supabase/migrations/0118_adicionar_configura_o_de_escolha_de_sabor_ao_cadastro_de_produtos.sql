@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS flavor_mode text NOT NULL DEFAULT 'single' CHECK (flavor_mode IN ('single','multiple'));

@@ -50,6 +50,8 @@ export function useInventory() {
         low_stock_alert: Number(values.low_stock_alert ?? 5),
         is_returnable: values.is_returnable,
         bottle_deposit_price: values.bottle_deposit_price === "" || values.bottle_deposit_price === undefined ? null : Number(values.bottle_deposit_price),
+        flavor_mode: values.flavor_mode,
+        flavors: values.flavor_mode === "multiple" ? values.flavors.map((flavor) => ({ name: flavor.name.trim(), available: flavor.available })) : [],
         is_active: values.is_active,
       };
       const oldProduct = id ? queryClient.getQueryData<Product[]>(["admin-products"])?.find((product) => product.id === id) : undefined;

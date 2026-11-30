@@ -271,6 +271,7 @@ function OrderCard({
                 {item.quantity}x {item.product_name}
                 {item.temperature === "cold" && <span className="ml-1 text-blue-500">· Gelada</span>}
                 {item.temperature === "ambient" && <span className="ml-1 text-amber-600">· Natural</span>}
+                {item.flavor && <span className="ml-1 text-primary">· {item.flavor}</span>}
                 {item.is_returnable && !item.has_bottle && <span className="ml-1 text-accent-red">· +casco</span>}
               </span>
               <span className="shrink-0 font-semibold text-foreground">{brl(item.unit_price * item.quantity)}</span>
@@ -378,6 +379,7 @@ function OrderViewModal({
                   <TableRow key={item.id} className="border-t border-border/50">
                     <TableCell className="font-medium">
                       {item.product_name}
+                      {item.flavor && <span className="ml-1 text-[10px] text-primary">· {item.flavor}</span>}
                       {item.is_returnable && !item.has_bottle && <span className="ml-1 text-[10px] text-accent-red">(+casco)</span>}
                     </TableCell>
                     <TableCell>
@@ -432,6 +434,7 @@ type EditableItem = {
   temperature: "cold" | "ambient" | "none";
   is_returnable: boolean;
   has_bottle: boolean;
+  flavor: string | null;
 };
 
 function OrderEditModal({
@@ -466,6 +469,7 @@ function OrderEditModal({
           temperature: i.temperature,
           is_returnable: i.is_returnable,
           has_bottle: i.has_bottle,
+          flavor: i.flavor,
         }))
       );
       setDeliveryFee(order.delivery_fee);
@@ -483,7 +487,7 @@ function OrderEditModal({
   const addItem = () => {
     setItems((prev) => [
       ...prev,
-      { product_id: null, product_name: "", quantity: 1, unit_price: 0, temperature: "none", is_returnable: false, has_bottle: true },
+      { product_id: null, product_name: "", quantity: 1, unit_price: 0, temperature: "none", is_returnable: false, has_bottle: true, flavor: null },
     ]);
   };
 
@@ -501,6 +505,7 @@ function OrderEditModal({
         temperature: product.temperature_mode === "always_cold" ? "cold" : "none",
         is_returnable: product.is_returnable,
         has_bottle: product.is_returnable,
+        flavor: null,
       });
     }
   };
@@ -526,6 +531,7 @@ function OrderEditModal({
             temperature: item.temperature,
             is_returnable: item.is_returnable,
             has_bottle: item.has_bottle,
+            flavor: item.flavor,
           }))
         );
         if (insertError) throw insertError;
@@ -592,6 +598,7 @@ function OrderEditModal({
                   <label className="mb-1 block text-[10px] text-muted-foreground">Nome</label>
                   <Input value={item.product_name} onChange={(e) => updateItem(index, { product_name: e.target.value })} />
                 </div>
+                {item.product_id && products.find((product) => product.id === item.product_id)?.flavor_mode === "multiple" && <div className="col-span-2"><label className="mb-1 block text-[10px] text-muted-foreground">Sabor</label><Select value={item.flavor ?? ""} onValueChange={(value) => updateItem(index, { flavor: value })}><SelectTrigger><SelectValue placeholder="Selecione um sabor" /></SelectTrigger><SelectContent>{products.find((product) => product.id === item.product_id)?.flavors.filter((flavor) => flavor.available).map((flavor) => <SelectItem key={flavor.name} value={flavor.name}>{flavor.name}</SelectItem>)}</SelectContent></Select></div>}
                 <div>
                   <label className="mb-1 block text-[10px] text-muted-foreground">Qtd</label>
                   <Input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, { quantity: e.target.value ? Number(e.target.value) : 1 })} />

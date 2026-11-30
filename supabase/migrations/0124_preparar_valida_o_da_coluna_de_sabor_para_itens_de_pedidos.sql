@@ -1,0 +1,1 @@
+ALTER TABLE public.order_items DROP CONSTRAINT IF EXISTS order_items_flavor_check;

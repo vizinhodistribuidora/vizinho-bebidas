@@ -120,8 +120,10 @@ export function SideNav() {
       const quantity = Math.min(line.quantity, stock);
       if (quantity <= 0) continue;
       const hasBottle = product.is_returnable ? line.has_bottle : true;
+      const flavorAvailable = !line.flavor || product.flavors.some((option) => option.name === line.flavor && option.available);
+      if (product.flavor_mode === "multiple" && (!line.flavor || !flavorAvailable)) continue;
       const deposit = product.is_returnable && !hasBottle ? product.bottle_deposit_price ?? 0 : 0;
-      const ok = add({ id: product.id, name: product.name, price: getPriceDisplay(product).price + deposit, temperature, is_returnable: product.is_returnable, has_bottle: hasBottle }, quantity);
+      const ok = add({ id: product.id, name: product.name, price: getPriceDisplay(product).price + deposit, temperature, is_returnable: product.is_returnable, has_bottle: hasBottle, ...(line.flavor ? { flavor: line.flavor } : {}) }, quantity);
       if (ok) added += 1;
     }
     setOpen(false);

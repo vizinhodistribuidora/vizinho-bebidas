@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -15,20 +15,9 @@ import { toast } from "sonner";
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; product?: Product | undefined; categories: Category[] };
 
 const emptyForm: ProductFormValues = {
-  name: "",
-  category_id: "",
-  description: "",
-  price: 0,
-  promo_price: "",
-  image_url: "",
-  volume_label: "",
-  temperature_mode: "none",
-  stock_cold: 0,
-  stock_ambient: 0,
-  low_stock_alert: 5,
-  is_returnable: false,
-  bottle_deposit_price: "",
-  is_active: true,
+  name: "", category_id: "", description: "", price: 0, promo_price: "", image_url: "", volume_label: "",
+  temperature_mode: "none", flavor_mode: "single", flavors: [], stock_cold: 0, stock_ambient: 0,
+  low_stock_alert: 5, is_returnable: false, bottle_deposit_price: "", is_active: true,
 };
 
 export function ProductFormDialog({ open, onOpenChange, product, categories }: Props) {
@@ -40,6 +29,8 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
   const categoryId = form.watch("category_id");
   const selectedCategory = categories.find((category) => category.id === categoryId);
   const mode = form.watch("temperature_mode");
+  const flavorMode = form.watch("flavor_mode");
+  const flavors = form.watch("flavors");
   const savedImageUrl = form.watch("image_url") ?? "";
   const imagePreview = useMemo(() => preview || savedImageUrl, [preview, savedImageUrl]);
 
@@ -48,20 +39,11 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
     const category = categories.find((item) => item.id === product?.category_id) ?? categories[0];
     const categoryMode = category?.temperature_mode ?? "none";
     form.reset(product ? {
-      name: product.name,
-      category_id: product.category_id,
-      description: product.description ?? "",
-      price: product.price,
-      promo_price: product.promo_price ?? "",
-      image_url: product.image_url ?? "",
-      volume_label: product.volume_label ?? "",
-      temperature_mode: product.temperature_mode,
-      stock_cold: product.stock_cold,
-      stock_ambient: product.stock_ambient,
-      low_stock_alert: product.low_stock_alert,
-      is_returnable: product.is_returnable,
-      bottle_deposit_price: product.bottle_deposit_price ?? "",
-      is_active: product.is_active,
+      name: product.name, category_id: product.category_id, description: product.description ?? "", price: product.price,
+      promo_price: product.promo_price ?? "", image_url: product.image_url ?? "", volume_label: product.volume_label ?? "",
+      temperature_mode: product.temperature_mode, flavor_mode: product.flavor_mode ?? "single", flavors: product.flavors ?? [],
+      stock_cold: product.stock_cold, stock_ambient: product.stock_ambient, low_stock_alert: product.low_stock_alert,
+      is_returnable: product.is_returnable, bottle_deposit_price: product.bottle_deposit_price ?? "", is_active: product.is_active,
     } : { ...emptyForm, category_id: category?.id ?? "", temperature_mode: categoryMode });
     setUseCategoryMode(!product || product.temperature_mode === categoryMode);
     setFile(undefined);
@@ -101,6 +83,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
     form.setValue("temperature_mode", value, { shouldValidate: true });
     setUseCategoryMode(value === selectedCategory?.temperature_mode);
   };
+  const setFlavor = (index: number, name: string) => form.setValue(`flavors.${index}.name`, name, { shouldValidate: true });
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -112,6 +95,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
         <label className="space-y-1 text-xs font-semibold">Preço normal (R$)<Input type="number" min="0" step="0.01" {...form.register("price", { valueAsNumber: true })} />{form.formState.errors.price && <span className="text-accent-red">{form.formState.errors.price.message}</span>}</label>
         <label className="space-y-1 text-xs font-semibold">Preço promocional (R$) <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="0.01" {...form.register("promo_price")} />{form.formState.errors.promo_price && <span className="text-accent-red">{form.formState.errors.promo_price.message}</span>}</label>
         <label className="space-y-1 text-xs font-semibold">Volume <span className="text-muted-foreground">(opcional)</span><Input {...form.register("volume_label")} placeholder="Ex: 473ml, 600ml, 2L" /></label>
+        <section className="space-y-3 rounded-[8px] border border-border p-3 sm:col-span-2"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold">Sabores do produto</p><p className="text-[11px] text-muted-foreground">Ative a seleção para bebidas com mais de um sabor.</p></div><Switch checked={flavorMode === "multiple"} aria-label="Produto possui sabores diferentes" onCheckedChange={(checked) => form.setValue("flavor_mode", checked ? "multiple" : "single", { shouldValidate: true })} /></div>{flavorMode === "multiple" && <><div className="space-y-2">{flavors.map((flavor, index) => <div key={index} className="flex items-center gap-2"><Input value={flavor.name} aria-label={`Sabor ${index + 1}`} placeholder="Nome do sabor" onChange={(event) => setFlavor(index, event.target.value)} /><Button type="button" variant="outline" size="icon" aria-label={`Remover sabor ${flavor.name || index + 1}`} onClick={() => form.setValue("flavors", flavors.filter((_, itemIndex) => itemIndex !== index), { shouldValidate: true })}><Trash2 className="size-4" /></Button></div>)}</div><Button type="button" variant="outline" size="sm" onClick={() => form.setValue("flavors", [...flavors, { name: "", available: true }])}><Plus className="size-4" />Adicionar sabor</Button>{form.formState.errors.flavors && <p className="text-xs text-accent-red">{form.formState.errors.flavors.message?.toString()}</p>}</>}</section>
         {mode === "dual" && <label className="space-y-1 text-xs font-semibold">Estoque geral <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("stock_ambient", { valueAsNumber: true })} /></label>}
         {mode !== "none" && <label className="space-y-1 text-xs font-semibold">Estoque gelado <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("stock_cold", { valueAsNumber: true })} /></label>}
         {mode === "none" && <label className="space-y-1 text-xs font-semibold">Estoque geral <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("stock_ambient", { valueAsNumber: true })} /></label>}

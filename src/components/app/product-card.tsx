@@ -30,8 +30,8 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen: () 
   const showReturnable = hasReturnableBadge(product);
   const { add } = useCart();
   const fly = useFlyToBag();
-  // Sem escolhas pendentes (temperatura/casco), o "+" adiciona direto; caso contrário abre o modal.
-  const needsChoices = product.temperature_mode === "dual" || product.is_returnable;
+  // Sem escolhas pendentes (temperatura/casco/sabor), o "+" adiciona direto; caso contrário abre o modal.
+  const needsChoices = product.temperature_mode === "dual" || product.is_returnable || product.flavor_mode === "multiple";
 
   const handleQuickAdd = (event: MouseEvent<HTMLElement>) => {
     if (soldOut) return;

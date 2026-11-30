@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS flavors jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(flavors) = 'array');

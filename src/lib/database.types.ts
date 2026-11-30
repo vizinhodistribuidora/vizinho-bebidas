@@ -25,6 +25,8 @@ export type Product = {
   low_stock_alert: number;
   is_returnable: boolean;
   bottle_deposit_price: number | null;
+  flavor_mode: "single" | "multiple";
+  flavors: { name: string; available: boolean }[];
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -92,6 +94,7 @@ export type OrderItem = {
   temperature: "cold" | "ambient" | "none";
   is_returnable: boolean;
   has_bottle: boolean;
+  flavor: string | null;
   created_at: string;
 };
 
@@ -200,7 +203,7 @@ export type Database = {
           p_payment_method: "pix" | "card" | "cash";
           p_cash_change_for: number | null;
           p_note: string | null;
-          p_items: { product_id: string; quantity: number; unit_price: number; temperature: "cold" | "ambient" | "none"; has_bottle: boolean }[];
+          p_items: { product_id: string; quantity: number; unit_price: number; temperature: "cold" | "ambient" | "none"; has_bottle: boolean; flavor: string | null }[];
         };
         Returns: { code: string; total: number; delivery_fee: number };
         Export: false;
@@ -223,6 +226,7 @@ export type Database = {
             temperature: "cold" | "ambient" | "none";
             is_returnable: boolean;
             has_bottle: boolean;
+            flavor: string | null;
           }[];
         };
         Returns: string;
@@ -230,7 +234,7 @@ export type Database = {
       };
       register_physical_sale: {
         Args: {
-          p_items: { product_id: string; quantity: number; temperature: "cold" | "ambient" | "none"; unit_price: number }[];
+          p_items: { product_id: string; quantity: number; temperature: "cold" | "ambient" | "none"; unit_price: number; flavor: string | null }[];
           p_discount: number;
           p_payment_method: "pix" | "credit_card" | "debit_card" | "cash" | "fiado";
           p_note: string | null;
