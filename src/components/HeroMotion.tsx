@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { MotionConfig, motion, useReducedMotion, type Transition, type Variants } from "framer-motion";
+import { MotionConfig, motion, type Transition, type Variants } from "framer-motion";
 
 /**
  * Hero da Vizinho Distribuidora — regras em /HERO_MOTION_RULES.md
@@ -313,26 +313,25 @@ function Bubbles() {
   return (
     <>
       {BUBBLES.map((b, i) => (
-        <motion.span
+        <span
           key={i}
           aria-hidden="true"
           className="absolute bottom-0 h-full"
           style={{ left: b.left, width: b.size }}
-          initial={{ y: "0%", opacity: 0 }}
-          animate={{ y: "-100%", opacity: [0, b.opacity, b.opacity, 0] }}
-          transition={{
-            y: { duration: b.duration, delay: b.delay, repeat: Infinity, ease: "linear" },
-            opacity: {
+        >
+          <motion.span
+            className="absolute inset-x-0 bottom-0 aspect-square rounded-full bg-[#f2b63d]"
+            initial={{ y: 0, opacity: 0 }}
+            animate={{ y: "-100dvh", opacity: [0, b.opacity, b.opacity, 0] }}
+            transition={{
               duration: b.duration,
               delay: b.delay,
               repeat: Infinity,
               ease: "linear",
               times: [0, 0.1, 0.85, 1],
-            },
-          }}
-        >
-          <span className="absolute inset-x-0 bottom-0 aspect-square rounded-full bg-[#f2b63d]" />
-        </motion.span>
+            }}
+          />
+        </span>
       ))}
     </>
   );
@@ -342,13 +341,14 @@ function Bubbles() {
 
 export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
   const [phase, setPhase] = useState<Phase>("intro");
-  const reduceMotion = useReducedMotion();
+  const [clientReady, setClientReady] = useState(false);
 
-  // Regra de sessão: quem já viu a intro (ou prefere menos movimento) vai direto ao Ato 3.
+  // Deixa a primeira renderização idêntica no servidor e no cliente.
   useLayoutEffect(() => {
-    if (readSeen() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setPhase("final");
-    }
+    const shouldSkipIntro =
+      readSeen() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (shouldSkipIntro) setPhase("final");
+    setClientReady(true);
   }, []);
 
   useEffect(() => {
@@ -408,7 +408,7 @@ export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
           <KineticMarquee />
           <div className="absolute -right-10 top-[20%] h-10 w-[42%] -skew-x-12 bg-[#ff0000]" />
           <div className="absolute -right-6 top-[calc(20%+2.75rem)] h-2 w-[26%] -skew-x-12 bg-[#f2b63d]" />
-          {!reduceMotion && <Bubbles />}
+          {clientReady && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && <Bubbles />}
         </div>
 
         <motion.div
