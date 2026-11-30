@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, ShoppingBasket, Wine } from "lucide-react";
+import { ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, ShoppingBasket, Wine, CupSoda, Snowflake, Martini, Cigarette } from "lucide-react";
 import { ProductCard } from "@/components/app/product-card";
 import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
@@ -31,16 +31,16 @@ export const Route = createFileRoute("/")({
 const categoryIcons: Record<string, typeof Beer> = {
   "Cerveja Latão": Beer,
   "Cerveja Garrafa": Beer,
-  Refrigerante: Beer,
+  Refrigerante: CupSoda,
   Energético: Zap,
-  "Gelo e Carvão": ShoppingBasket,
+  "Gelo e Carvão": Snowflake,
   Whisky: Wine,
-  Gin: Wine,
-  Vodka: Wine,
-  Licor: Wine,
+  Gin: Martini,
+  Vodka: Martini,
+  Licor: Martini,
   Vinho: Wine,
   Cachaça: Wine,
-  Cigarro: ShoppingBasket,
+  Cigarro: Cigarette,
 };
 
 function Index() {
@@ -108,12 +108,12 @@ function Index() {
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
       <header className="bg-[#F6F5F2]">
         <HeroMotion onCtaClick={() => goToShowcase("categorias-de-produtos")} />
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
+        <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[1.25rem] border border-[#1f2126]/[0.07] bg-white/80 px-3 py-2.5 shadow-[0_5px_18px_rgba(31,33,38,0.05)] sm:mx-4 sm:px-4">
           <StoreStatusBadge />
           <DeliveryAddressPill />
         </div>
         <div className="mt-4 flex gap-2 px-3 pb-4 sm:px-4">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 py-3 shadow-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#1f2126]/[0.08] bg-white px-4 py-3 shadow-[0_5px_18px_rgba(31,33,38,0.05)] transition focus-within:border-[#f2b63d] focus-within:ring-2 focus-within:ring-[#f2b63d]/30">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={query}
@@ -127,8 +127,8 @@ function Index() {
             type="button"
             aria-label={sortPrice ? "Ordenar por destaque" : "Ordenar por menor preço"}
             onClick={() => setSortPrice((current) => !current)}
-            className={`flex size-12 shrink-0 items-center justify-center rounded-[10px] border font-bold shadow-card transition-colors ${
-              sortPrice ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"
+            className={`spring-tactile flex size-12 shrink-0 items-center justify-center rounded-full border font-bold shadow-[0_4px_14px_rgba(31,33,38,0.06)] transition-colors ${
+              sortPrice ? "border-[#1f2126] bg-[#1f2126] text-white" : "border-[#1f2126]/[0.08] bg-white text-foreground"
             }`}
           >
             <ArrowUpDown className="size-4" />
@@ -185,7 +185,7 @@ function Index() {
                 {categories?.map((category) => {
                   const Icon = categoryIcons[category.name] ?? Beer;
                   const isActive = active === category.name;
-                  return <button key={category.id} aria-pressed={isActive} onClick={() => navigateToSection(`categoria-${category.id}`, 88)} className={`spring-tactile flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card ${isActive ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/70"}`}><Icon className="size-5" /><span className="whitespace-nowrap text-xs font-bold">{category.name}</span></button>;
+                  return <button key={category.id} aria-pressed={isActive} onClick={() => navigateToSection(`categoria-${category.id}`, 88)} className={`spring-tactile flex min-w-[116px] flex-col items-center gap-2.5 rounded-[1.1rem] border px-4 py-3.5 shadow-[0_4px_14px_rgba(31,33,38,0.06)] transition-[transform,border-color,background-color] duration-200 ${isActive ? "border-[#1f2126] bg-[#1f2126] text-white" : "border-[#1f2126]/[0.08] bg-white text-foreground hover:-translate-y-0.5 hover:border-[#f2b63d]"}`}><span className={`grid size-10 place-items-center rounded-full ${isActive ? "bg-[#f2b63d] text-[#1f2126]" : "bg-[#f6f5f2] text-[#8d241d]"}`}><Icon className="size-[18px]" strokeWidth={2.2} /></span><span className="whitespace-nowrap text-xs font-bold">{category.name}</span></button>;
                 })}
               </div>
             </div>
