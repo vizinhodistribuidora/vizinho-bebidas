@@ -61,12 +61,12 @@ function IntroOverlay({ phase }: { phase: "intro" | "drain" }) {
   return <div aria-hidden="true" className={`fixed inset-0 z-50 h-[100dvh] overflow-hidden ${phase === "intro" ? "bg-[#1f2126]" : ""}`}>{phase === "intro" ? <ImpactAct /> : <DrainAct />}</div>;
 }
 
-const bubbles = [
-  { left: "6%", size: 9, delay: "0s", duration: "10s" }, { left: "18%", size: 5, delay: "4s", duration: "12s" },
-  { left: "31%", size: 7, delay: "2s", duration: "11s" }, { left: "46%", size: 4, delay: "6s", duration: "13s" },
-  { left: "62%", size: 8, delay: "1s", duration: "12s" }, { left: "76%", size: 5, delay: "5s", duration: "10s" },
-  { left: "91%", size: 7, delay: "3s", duration: "14s" },
-];
+const bubbles = Array.from({ length: 32 }, (_, index) => ({
+  left: `${(index * 41 + 7) % 97}%`,
+  size: 6 + (index * 13) % 15,
+  delay: `${(index * 1.7) % 12}s`,
+  duration: `${9 + (index * 3) % 8}s`,
+}));
 
 export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
   const [phase, setPhase] = useState<Phase>("intro");
@@ -88,19 +88,18 @@ export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
         <div className="absolute -right-10 top-24 h-52 w-52 rounded-full border border-white/[0.06]" />
         <div className="absolute bottom-0 left-0 h-1 w-full bg-[#f2b63d]" />
         {bubbles.map((bubble, index) => <span key={index} className="hero-bubble absolute bottom-[-24px] rounded-full border border-white/25 bg-white/10" style={{ left: bubble.left, width: bubble.size, height: bubble.size, animationDelay: bubble.delay, animationDuration: bubble.duration }} />)}
-        <div className="hero-marquee absolute bottom-8 left-0 flex w-max whitespace-nowrap font-display text-[11px] font-bold uppercase tracking-[0.32em] text-white/[0.15]" aria-hidden="true"><span>GELADA NO PONTO&nbsp; · &nbsp;O VIZINHO CHEGA JUNTO&nbsp; · &nbsp;GELADA NO PONTO&nbsp; · &nbsp;O VIZINHO CHEGA JUNTO&nbsp; · &nbsp;</span><span>GELADA NO PONTO&nbsp; · &nbsp;O VIZINHO CHEGA JUNTO&nbsp; · &nbsp;GELADA NO PONTO&nbsp; · &nbsp;O VIZINHO CHEGA JUNTO&nbsp; · &nbsp;</span></div>
+        <div className="hero-marquee absolute left-[-24%] top-1/2 flex w-max -translate-y-1/2 -rotate-[16deg] whitespace-nowrap font-display text-[clamp(1.6rem,7vw,4.4rem)] font-black uppercase leading-none tracking-[0.12em] text-white/[0.13]" aria-hidden="true"><span>GELADA&nbsp; · &nbsp;CERVEJA&nbsp; · &nbsp;REFRIGERANTE&nbsp; · &nbsp;ENERGÉTICO&nbsp; · &nbsp;DESTILADOS&nbsp; · &nbsp;GELO&nbsp; · &nbsp;CARVÃO&nbsp; · &nbsp;CONVENIÊNCIA&nbsp; · &nbsp;DELIVERY&nbsp; · &nbsp;</span><span>GELADA&nbsp; · &nbsp;CERVEJA&nbsp; · &nbsp;REFRIGERANTE&nbsp; · &nbsp;ENERGÉTICO&nbsp; · &nbsp;DESTILADOS&nbsp; · &nbsp;GELO&nbsp; · &nbsp;CARVÃO&nbsp; · &nbsp;CONVENIÊNCIA&nbsp; · &nbsp;DELIVERY&nbsp; · &nbsp;</span></div>
       </div>
       <motion.div className="relative mx-auto flex min-h-[min(100dvh,880px)] max-w-2xl flex-col items-center px-5 pb-12 pt-5 text-center sm:px-8" variants={container} initial="hidden" animate={ready ? "show" : "hidden"}>
         <div className="relative z-10 size-[min(80vw,22rem)] shrink-0 sm:size-96">
           {phase !== "intro" && <button type="button" onClick={replayIntro} aria-label="Vizinho Distribuidora — rever abertura" className="grid size-full place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2b63d]"><motion.span layoutId={LOGO_LAYOUT_ID} transition={{ layout: { duration: 0.65, ease: EASE } }} className="relative z-10 grid size-full place-items-center"><LogoImage alt="Vizinho Distribuidora" /></motion.span></button>}
         </div>
         <div className="my-auto flex w-full flex-col items-center pt-2">
-          <motion.p variants={fadeUp} className="mb-3 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-[#f2b63d]">Sua distribuidora no bairro</motion.p>
           <h1 className="max-w-full font-display font-black uppercase leading-[0.88] tracking-[-0.065em]">
             <span className="block overflow-hidden"><motion.span variants={lineReveal} className="block whitespace-nowrap text-[clamp(2.55rem,12vw,5.35rem)] text-white">BATEU A SEDE?</motion.span></span>
             <span className="mt-2 block overflow-hidden"><motion.span variants={lineReveal} className="block whitespace-nowrap text-[clamp(2.55rem,12vw,5.35rem)] text-[#f2b63d]">O VIZINHO RESOLVE.</motion.span></span>
           </h1>
-          <motion.p variants={fadeUp} className="mt-5 max-w-[32ch] text-base font-medium leading-relaxed text-white/75 sm:text-lg">Cerveja, bebidas e conveniência com entrega no seu bairro.</motion.p>
+          <motion.p variants={fadeUp} className="mt-5 max-w-[32ch] text-base font-medium leading-relaxed text-white/75 sm:text-lg">Cerveja, bebidas e conveniência com delivery rápido.</motion.p>
           <motion.div variants={fadeUp} className="mt-6 flex items-center justify-center gap-2.5" aria-label="Categorias da loja">
             {HERO_ICONS.map((Icon, index) => <motion.span key={index} initial={{ opacity: 0, y: 10, scale: 0.75 }} animate={ready ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 10, scale: 0.75 }} transition={{ duration: 0.38, delay: ready ? 0.38 + index * 0.09 : 0, ease: EASE }} className="grid size-9 place-items-center text-[#f2b63d]"><Icon className="size-4" strokeWidth={1.8} /></motion.span>)}
           </motion.div>
@@ -109,7 +108,7 @@ export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
               <span>Escolher bebidas</span><span className="grid size-8 place-items-center rounded-full bg-[#1f2126] text-[#f2b63d] transition-transform duration-300 group-hover:translate-x-1"><ArrowDownRight className="size-4" /></span>
             </motion.button>
           </motion.div>
-          <motion.div variants={fadeUp} className="mt-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/55"><span className="h-px w-8 bg-[#f2b63d]/60" />Entrega no bairro<span className="h-px w-8 bg-[#f2b63d]/60" /></motion.div>
+          <motion.div variants={fadeUp} className="mt-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/55"><span className="h-px w-8 bg-[#f2b63d]/60" />Delivery rápido<span className="h-px w-8 bg-[#f2b63d]/60" /></motion.div>
         </div>
       </motion.div>
       {introActive && <IntroOverlay phase={phase === "intro" ? "intro" : "drain"} />}

@@ -263,14 +263,15 @@
 }
 
 @keyframes hero-bubble-rise {
-  0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; }
-  12% { opacity: 0.55; }
-  80% { opacity: 0.3; }
-  100% { transform: translate3d(14px, -760px, 0) scale(1.15); opacity: 0; }
+  0% { transform: translate3d(0, 0, 0) scale(0.7); opacity: 0; }
+  10% { opacity: 0.82; }
+  72% { opacity: 0.58; }
+  100% { transform: translate3d(24px, -900px, 0) scale(1.25); opacity: 0; }
 }
 
 @keyframes hero-marquee-drift {
-  to { transform: translateX(-50%); }
+  from { translate: 0 0; }
+  to { translate: -50% 0; }
 }
 
 .hero-bubble {
