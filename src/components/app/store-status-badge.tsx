@@ -14,7 +14,7 @@ export function StoreStatusBadge() {
 
   if (isLoading) {
     return (
-      <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-2 text-[10px] font-semibold text-white/70">
+      <span className="flex items-center gap-1.5 rounded-full border border-[#1F2126]/15 bg-white px-3 py-2 text-[10px] font-semibold text-[#1F2126]">
         <Clock className="size-3" />
         Verificando horário
       </span>
@@ -23,7 +23,7 @@ export function StoreStatusBadge() {
 
   if (isError || !settings) {
     return (
-      <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-2 text-[10px] font-semibold text-white/70">
+      <span className="flex items-center gap-1.5 rounded-full border border-[#1F2126]/15 bg-white px-3 py-2 text-[10px] font-semibold text-[#1F2126]">
         <Clock className="size-3" />
         Horário indisponível
       </span>
@@ -34,16 +34,16 @@ export function StoreStatusBadge() {
 
   if (status.isOpen) {
     return (
-      <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[10px] font-bold text-emerald-300">
-        <CheckCircle2 className="size-3 text-emerald-300" />
+      <span className="flex items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-[10px] font-bold text-emerald-800">
+        <CheckCircle2 className="size-3 text-emerald-700" />
         {status.closeTimeDisplay === "Forçado" ? "Aberto agora" : `Aberto até ${status.closeTimeDisplay}`}
       </span>
     );
   }
 
   return (
-    <span className="flex items-center gap-1.5 rounded-full border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-[10px] font-bold text-rose-300">
-      <XCircle className="size-3 text-rose-300" />
+    <span className="flex items-center gap-1.5 rounded-full border border-rose-700/20 bg-rose-50 px-3 py-2 text-[10px] font-bold text-rose-800">
+      <XCircle className="size-3 text-rose-700" />
       Fechado
     </span>
   );

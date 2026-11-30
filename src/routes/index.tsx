@@ -106,7 +106,7 @@ function Index() {
 
   return (
     <main className="mx-auto min-h-screen max-w-2xl pb-32">
-      <header>
+      <header className="bg-[#F6F5F2]">
         <HeroMotion onCtaClick={() => goToShowcase("categorias-de-produtos")} />
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
           <StoreStatusBadge />
