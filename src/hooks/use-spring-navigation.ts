@@ -23,7 +23,7 @@ export function useSpringNavigation() {
       return;
     }
 
-    const duration = Math.min(2400, Math.max(1500, Math.abs(distance) * 0.85));
+    const duration = Math.min(3200, Math.max(2000, Math.abs(distance) * 1.1));
     let startTime: number | null = null;
 
     const step = (currentTime: number) => {

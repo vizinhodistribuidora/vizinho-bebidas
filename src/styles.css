@@ -41,6 +41,7 @@
   --color-wine-foreground: var(--wine-foreground);
   --color-glass: var(--glass);
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -261,6 +262,27 @@
   scale: 0.95;
 }
 
+@keyframes hero-bubble-rise {
+  0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; }
+  12% { opacity: 0.55; }
+  80% { opacity: 0.3; }
+  100% { transform: translate3d(14px, -760px, 0) scale(1.15); opacity: 0; }
+}
+
+@keyframes hero-marquee-drift {
+  to { transform: translateX(-50%); }
+}
+
+.hero-bubble {
+  animation-name: hero-bubble-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.hero-marquee {
+  animation: hero-marquee-drift 36s linear infinite;
+}
+
 @media (max-width: 480px) {
   .hero-sensory-art {
     opacity: 0.37;
@@ -273,6 +295,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-sensory-art,
+  .hero-bubble,
+  .hero-marquee,
   .logo-sheen,
   .animate-logo-home-pulse,
   .animate-spring-land,

@@ -20,9 +20,9 @@ export function StoreStatusBadge() {
       ? "Horário indisponível"
       : isOpen
         ? status?.closeTimeDisplay === "Forçado"
-            ? "Aberto agora"
-            : `Aberto até ${status?.closeTimeDisplay}`
-          : "Fechado agora";
+          ? "Aberto agora"
+          : `Aberto até ${status?.closeTimeDisplay}`
+        : "Fechado agora";
 
   return (
     <span className="inline-flex items-center gap-2.5 rounded-full bg-[#1f2126] px-3.5 py-2.5 text-[11px] font-bold tracking-wide text-white shadow-[0_3px_0_#f2b63d]">
