@@ -10,8 +10,7 @@ const C = { bg: "#1f2126", red: "#ff0000", gold: "#f2b63d", white: "#ffffff" } a
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const HEAVY_SPRING = { type: "spring", stiffness: 420, damping: 20, mass: 1.2 } as const;
 
-// Troque para "/logo-vizinho.png" quando o PNG transparente for adicionado em /public.
-const LOGO_SRC = "/logo-vizinho.jpeg";
+const LOGO_SRC = "/logo-vizinho.png";
 const LOGO_LAYOUT_ID = "vizinho-hero-logo";
 const SEEN_KEY = "vizinho_intro_seen";
 
@@ -118,6 +117,8 @@ const ctaFillCounter: Variants = {
 
 /* --------------------------------- logo --------------------------------- */
 
+// O PNG é quadrado (2048×2052) com a logo ocupando só a faixa central (~2:1).
+// A imagem é recortada via posicionamento para o container ter a proporção da logo.
 function LogoImage({ alt }: { alt: string }) {
   return (
     <img
@@ -125,7 +126,7 @@ function LogoImage({ alt }: { alt: string }) {
       alt={alt}
       draggable={false}
       fetchPriority="high"
-      className="size-full object-contain p-[6%] mix-blend-multiply"
+      className="absolute left-[-5.3%] top-[-64.4%] block h-auto w-[107%] max-w-none select-none"
     />
   );
 }
@@ -218,7 +219,7 @@ function ImpactAct() {
         {/* Slam da logo */}
         <motion.span
           layoutId={LOGO_LAYOUT_ID}
-          className="col-start-1 row-start-1 block size-44 overflow-hidden rounded-full border-4 border-[#f2b63d] bg-white"
+          className="relative col-start-1 row-start-1 block aspect-[2/1] w-[min(80vw,22rem)] overflow-hidden"
           initial={{ scale: 2.8, rotate: -18, opacity: 0 }}
           animate={{ scale: 1, rotate: 0, opacity: 1 }}
           transition={{
@@ -418,18 +419,18 @@ export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
         >
           {/* Topo: logo encaixada + pílula */}
           <div className="flex items-start justify-between gap-3">
-            <div className="size-16 shrink-0 sm:size-[72px]">
+            <div className="aspect-[2/1] w-32 shrink-0 sm:w-40">
               {phase !== "intro" && (
                 <button
                   type="button"
                   onClick={replayIntro}
                   aria-label="Vizinho Distribuidora — rever abertura"
-                  className="block size-full rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2b63d]"
+                  className="block size-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2b63d]"
                 >
                   <motion.span
                     layoutId={LOGO_LAYOUT_ID}
                     transition={{ layout: { duration: 0.65, ease: EASE } }}
-                    className={`relative block size-full overflow-hidden rounded-full border-[3px] border-[#f2b63d] bg-white ${
+                    className={`relative block size-full overflow-hidden ${
                       phase === "final" ? "" : "z-[60]"
                     }`}
                   >
