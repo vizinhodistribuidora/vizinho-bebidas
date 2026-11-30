@@ -1,7 +1,11 @@
+import type { MouseEvent } from "react";
+import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, AlertCircle, Package } from "lucide-react";
 import { brl } from "@/lib/format";
 import { ProductImage } from "./product-image";
 import { useCart } from "./cart-context";
+import { pointFromEvent, useFlyToBag } from "./fly-to-bag";
+import { tap } from "@/lib/motion";
 import type { PublicCombo } from "@/hooks/use-public-combos";
 
 function isComboAvailable(combo: PublicCombo): boolean {
@@ -29,13 +33,14 @@ function getUnavailableReason(combo: PublicCombo): string | null {
 
 export function ComboCard({ combo, className = "" }: { combo: PublicCombo; className?: string }) {
   const { add } = useCart();
+  const fly = useFlyToBag();
   const available = isComboAvailable(combo);
   const unavailableReason = getUnavailableReason(combo);
   const savings = (combo.original_price ?? 0) - combo.combo_price;
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (event: MouseEvent<HTMLElement>) => {
     if (!available) return;
-    add({ id: combo.id, name: combo.name, price: combo.combo_price }, 1);
+    if (add({ id: combo.id, name: combo.name, price: combo.combo_price }, 1)) fly(pointFromEvent(event));
   };
 
   return (
@@ -59,12 +64,13 @@ export function ComboCard({ combo, className = "" }: { combo: PublicCombo; class
         </p>
         <div className="mt-auto pt-3">
           {savings > 0 && (
-            <span className="text-[10px] font-semibold text-accent-red">Economize {brl(savings)}</span>
+            <span className="text-[10px] font-extrabold tabular-nums text-accent-red">Economize {brl(savings)}</span>
           )}
           <div className="mt-0.5 flex items-center justify-between gap-2">
-            <span className="text-lg font-extrabold text-foreground">{brl(combo.combo_price)}</span>
-            <button
+            <span className="text-lg font-extrabold tabular-nums text-foreground">{brl(combo.combo_price)}</span>
+            <motion.button
               type="button"
+              {...tap}
               onClick={handleAddToCart}
               disabled={!available}
               className={`flex items-center gap-1 rounded-[8px] px-3 py-2 text-xs font-bold transition ${
@@ -75,7 +81,7 @@ export function ComboCard({ combo, className = "" }: { combo: PublicCombo; class
             >
               {available ? "Quero" : "Indisponível"}
               {available && <ArrowRight className="size-3.5" />}
-            </button>
+            </motion.button>
           </div>
           {!available && unavailableReason && (
             <p className="mt-1 flex items-center gap-1 text-[10px] text-accent-red">
@@ -92,7 +98,6 @@ export function ComboCard({ combo, className = "" }: { combo: PublicCombo; class
           imgClassName="absolute inset-0 size-full object-cover"
           rounded="rounded-none"
         />
-        <div className="absolute inset-y-0 left-0 w-1/3 bg-linear-to-r from-card to-transparent" />
         <span className="absolute bottom-3 right-3 rounded-[6px] bg-primary px-2 py-1 text-[10px] font-extrabold text-primary-foreground">COMBO</span>
       </div>
     </article>

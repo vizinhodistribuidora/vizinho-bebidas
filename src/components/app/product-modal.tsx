@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { motion } from "framer-motion";
 import { AlertCircle, Check, Minus, Plus, Recycle, Snowflake, Sun, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { brl } from "@/lib/format";
+import { tap } from "@/lib/motion";
 import { getPriceDisplay, isSoldOut } from "@/lib/product-utils";
 import type { Product } from "@/lib/database.types";
 import { useCart } from "./cart-context";
+import { pointFromEvent, useFlyToBag } from "./fly-to-bag";
 import { ProductImage } from "./product-image";
 
 type Temperature = "cold" | "ambient" | "none";
@@ -28,6 +31,7 @@ export function ProductModal({
   const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const { add } = useCart();
+  const fly = useFlyToBag();
 
   const priceDisplay = product ? getPriceDisplay(product) : null;
   const soldOut = product ? isSoldOut(product) : false;
@@ -113,7 +117,7 @@ export function ProductModal({
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(8);
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (event: MouseEvent<HTMLElement>) => {
     if (!product || soldOut || !isTempAvailable || added) return;
     const deposit = product.is_returnable && !hasBottle ? (product.bottle_deposit_price ?? 0) : 0;
     const success = add({
@@ -125,6 +129,7 @@ export function ProductModal({
       has_bottle: hasBottle,
     }, qty);
     if (!success) return;
+    fly(pointFromEvent(event));
     setAdded(true);
     playTick();
     if (addedTimeout.current) clearTimeout(addedTimeout.current);
@@ -149,7 +154,7 @@ export function ProductModal({
             <div className="min-w-0 flex-1">
               <DialogTitle className="truncate text-lg font-extrabold leading-tight text-foreground">{product.name}</DialogTitle>
               <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                <span className="font-bold text-foreground">{brl(priceDisplay?.price ?? 0)}</span>
+                <span className="font-extrabold tabular-nums text-foreground">{brl(priceDisplay?.price ?? 0)}</span>
                 <span className="mx-1.5 text-border">•</span>por unidade
                 {product.volume_label && <span className="ml-1.5">· {product.volume_label}</span>}
               </p>
@@ -163,7 +168,6 @@ export function ProductModal({
           <div className="grid min-w-0 shrink-0 grid-cols-12 items-center gap-3 px-5 pb-4">
             <div className={`relative col-span-7 min-w-0 h-[212px] overflow-hidden rounded-[10px] border bg-background transition-all duration-300 ${temp === "cold" ? "border-primary shadow-card" : "border-border"}`}>
               <ProductImage src={product.image_url} alt={product.name} className="size-full" imgClassName="size-full object-cover transition-transform duration-500 hover:scale-[1.04]" rounded="rounded-none" />
-              {temp === "cold" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.42),transparent_58%),radial-gradient(circle_at_78%_18%,rgba(255,255,255,0.76)_0_2px,transparent_3px),radial-gradient(circle_at_26%_38%,rgba(224,242,254,0.82)_0_1.5px,transparent_3px),radial-gradient(circle_at_67%_72%,rgba(255,255,255,0.72)_0_2px,transparent_3px),radial-gradient(circle_at_20%_82%,rgba(186,230,253,0.55),transparent_48%),linear-gradient(180deg,rgba(224,242,254,0.08),rgba(125,211,252,0.22))]" />}
               {priceDisplay?.showPromo && <span className="absolute bottom-3 left-3 rounded-full bg-accent-red px-2.5 py-1 text-[10px] font-bold uppercase text-accent-red-foreground">Oferta especial</span>}
               {soldOut && <span className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[10px] font-bold uppercase text-muted-foreground"><AlertCircle className="size-3" />Esgotado</span>}
             </div>
@@ -213,8 +217,8 @@ export function ProductModal({
               className="relative col-span-5 h-[212px] min-w-0 touch-none select-none overflow-hidden rounded-[10px] border border-border bg-muted/80 outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-1/2 z-0 h-[52px] -translate-y-1/2 rounded-[10px] border border-border bg-card shadow-card" />
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-14 bg-gradient-to-b from-muted/95 to-transparent" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-14 bg-gradient-to-t from-muted/95 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-3 bg-muted/90" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-3 bg-muted/90" />
               {visibleQuantities.map((value) => {
                 const offset = value - qty;
                 return (
@@ -263,7 +267,7 @@ export function ProductModal({
                 <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground"><Recycle className="size-3.5" />Casco retornável</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => setHasBottle(true)} aria-pressed={hasBottle} className={`rounded-xl border px-2 py-2.5 text-xs font-bold transition ${hasBottle ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground"}`}>Tenho o casco</button>
-                  <button type="button" onClick={() => setHasBottle(false)} aria-pressed={!hasBottle} className={`rounded-xl border px-2 py-2.5 text-xs font-bold transition ${!hasBottle ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground"}`}>Preciso de casco <span className="font-medium">(+{brl(product.bottle_deposit_price ?? 0)})</span></button>
+                  <button type="button" onClick={() => setHasBottle(false)} aria-pressed={!hasBottle} className={`rounded-xl border px-2 py-2.5 text-xs font-bold transition ${!hasBottle ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground"}`}>Preciso de casco <span className="font-extrabold tabular-nums">(+{brl(product.bottle_deposit_price ?? 0)})</span></button>
                 </div>
               </section>
             )}
@@ -273,14 +277,14 @@ export function ProductModal({
         <footer className="shrink-0 border-t border-border bg-card/95 p-3 shadow-float backdrop-blur-xl">
           <div className="mx-auto flex min-w-0 max-w-lg items-center gap-3">
             <div className="flex h-12 shrink-0 items-center gap-0.5 rounded-[10px] border border-border bg-background p-1">
-              <button type="button" aria-label="Diminuir quantidade" onClick={() => changeQty(qtyRef.current - 1)} disabled={qty <= 1} className="flex size-9 items-center justify-center rounded-[10px] text-foreground transition hover:bg-accent disabled:opacity-35"><Minus className="size-4" /></button>
+              <motion.button type="button" {...tap} aria-label="Diminuir quantidade" onClick={() => changeQty(qtyRef.current - 1)} disabled={qty <= 1} className="flex size-9 items-center justify-center rounded-[10px] text-foreground transition hover:bg-accent disabled:opacity-35"><Minus className="size-4" /></motion.button>
               <span className="w-6 text-center text-sm font-extrabold tabular-nums text-foreground">{qty}</span>
-              <button type="button" aria-label="Aumentar quantidade" onClick={() => changeQty(qtyRef.current + 1)} disabled={qty >= maxQty} className="flex size-9 items-center justify-center rounded-[10px] text-foreground transition hover:bg-accent disabled:opacity-35"><Plus className="size-4" /></button>
+              <motion.button type="button" {...tap} aria-label="Aumentar quantidade" onClick={() => changeQty(qtyRef.current + 1)} disabled={qty >= maxQty} className="flex size-9 items-center justify-center rounded-[10px] text-foreground transition hover:bg-accent disabled:opacity-35"><Plus className="size-4" /></motion.button>
             </div>
-            <button type="button" onClick={handleAddToCart} disabled={soldOut || !isTempAvailable} className={`flex h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[10px] px-3 sm:px-4 font-extrabold shadow-card transition active:scale-[0.985] ${soldOut || !isTempAvailable ? "cursor-not-allowed bg-muted text-muted-foreground" : added ? "bg-primary text-primary-foreground" : "bg-primary text-primary-foreground hover:brightness-95"}`}>
+            <motion.button type="button" {...tap} onClick={handleAddToCart} disabled={soldOut || !isTempAvailable} className={`flex h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[10px] px-3 sm:px-4 font-extrabold shadow-card ${soldOut || !isTempAvailable ? "cursor-not-allowed bg-muted text-muted-foreground" : added ? "bg-primary text-primary-foreground" : "bg-primary text-primary-foreground hover:brightness-95"}`}>
               <span className="flex min-w-0 items-center gap-2 truncate text-sm">{added ? <><Check className="size-4 shrink-0" />Adicionado</> : soldOut ? "Esgotado" : !isTempAvailable ? "Indisponível" : "Adicionar ao carrinho"}</span>
-              <span className="shrink-0 text-sm tabular-nums">{brl(subtotal)}</span>
-            </button>
+              <span className="shrink-0 text-sm font-extrabold tabular-nums">{brl(subtotal)}</span>
+            </motion.button>
           </div>
         </footer>
       </DialogContent>

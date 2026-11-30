@@ -157,14 +157,14 @@ function Index() {
                   .slice(0, 6)
                   .map((p, index) => (
                     <button key={p.id} style={{ animationDelay: `${index * 65}ms` }} onClick={() => setSelected(p)} className="spring-tactile animate-spring-card relative h-44 w-[82%] shrink-0 snap-start overflow-hidden rounded-[10px] border border-border bg-card text-left shadow-float sm:w-80">
-                      <ProductImage src={p.image_url} alt={p.name} className="absolute right-0 top-0 h-full w-[56%]" imgClassName="absolute right-0 top-0 h-full w-[56%] object-cover" rounded="rounded-none" />
-                      <div className="absolute inset-0 bg-linear-to-r from-card via-card/95 via-45% to-transparent" />
+                      <ProductImage src={p.image_url} alt={p.name} className="absolute right-0 top-0 h-full w-[48%]" imgClassName="absolute right-0 top-0 h-full w-[48%] object-cover" rounded="rounded-none" />
+                      
                       <div className="relative flex h-full flex-col justify-between p-4">
                         <span className="flex w-fit items-center gap-1 rounded-[6px] bg-accent-red px-2.5 py-1 text-[10px] font-bold uppercase text-accent-red-foreground"><Flame className="size-3" /> Promo</span>
-                        <div className="max-w-[65%]">
+                        <div className="max-w-[50%]">
                           <p className="text-sm font-bold leading-tight text-foreground">{p.name}</p>
-                          <p className="mt-1 text-xs text-muted-foreground line-through">{formatBrl(p.price)}</p>
-                          <span className="flex items-center justify-between"><span className="text-xl font-extrabold text-foreground">{formatBrl(p.promo_price!)}</span><span className="flex size-8 items-center justify-center rounded-[8px] bg-primary text-primary-foreground"><ChevronRight className="size-4" /></span></span>
+                          <p className="mt-1 text-xs font-extrabold tabular-nums text-muted-foreground line-through">{formatBrl(p.price)}</p>
+                          <span className="flex items-center justify-between"><span className="text-xl font-extrabold tabular-nums text-foreground">{formatBrl(p.promo_price!)}</span><span className="flex size-8 items-center justify-center rounded-[8px] bg-primary text-primary-foreground"><ChevronRight className="size-4" /></span></span>
                         </div>
                       </div>
                     </button>
@@ -221,7 +221,7 @@ function Index() {
             {(categories ?? []).map((c) => {
               const items = visibleProducts(c);
               if (!items.length) return null;
-              return <section key={c.id} id={`categoria-${c.id}`} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20"><div className="mb-3 flex items-baseline justify-between"><h2 className="text-base font-extrabold text-foreground"><span key={activeSection === `categoria-${c.id}` ? `${c.id}-${pulseKey}` : c.id} className={activeSection === `categoria-${c.id}` ? "inline-block animate-section-spring-pulse" : "inline-block"}>{c.name}</span></h2><span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span></div><div key={`${c.id}-${query}-${sortPrice}`} className="grid gap-3 sm:grid-cols-2">{items.map((p, index) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} animationIndex={index} />)}</div></section>;
+              return <section key={c.id} id={`categoria-${c.id}`} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20"><div className="mb-3 flex items-baseline justify-between"><h2 className="text-base font-extrabold text-foreground"><span key={activeSection === `categoria-${c.id}` ? `${c.id}-${pulseKey}` : c.id} className={activeSection === `categoria-${c.id}` ? "inline-block animate-section-spring-pulse" : "inline-block"}>{c.name}</span></h2><span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span></div><div key={`${c.id}-${query}-${sortPrice}`} className="grid gap-3 sm:grid-cols-2">{items.map((p) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />)}</div></section>;
             })}
             {!hasResults && <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center shadow-card"><Search className="mx-auto size-6 text-muted-foreground" /><p className="mt-3 font-bold text-foreground">Nenhum item encontrado por aqui</p><p className="mt-1 text-sm text-muted-foreground">Tente buscar por outro nome ou categoria.</p>{normalizedQuery && <button type="button" onClick={() => setQuery("")} className="mt-3 inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground">Limpar busca</button>}</div>}
           </>

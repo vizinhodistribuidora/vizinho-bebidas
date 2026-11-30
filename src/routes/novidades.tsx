@@ -47,8 +47,7 @@ function Novidades() {
           <>
             <button onClick={() => setSelected(first)} className="relative block h-64 w-full overflow-hidden rounded-[10px] border border-border text-left shadow-float">
               <ProductImage src={first.image_url} alt={first.name} className="absolute inset-0 size-full" imgClassName="absolute inset-0 size-full object-cover" rounded="rounded-none" />
-              <div className="absolute inset-0 bg-linear-to-t from-primary-dark via-primary-dark/50 to-transparent" />
-              <div className="absolute bottom-0 p-5">
+              <div className="absolute inset-x-0 bottom-0 bg-primary-dark p-5">
                 <span className="rounded-[6px] bg-accent-red px-2.5 py-1 text-[10px] font-bold uppercase text-accent-red-foreground">Lançamento</span>
                 <p className="mt-2 text-xl font-extrabold text-white">{first.name}</p>
                 {first.description && <p className="text-sm text-white/80">{first.description}</p>}
