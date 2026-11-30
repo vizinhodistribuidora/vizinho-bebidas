@@ -58,8 +58,8 @@ export function InventoryList() {
     setPhotoBatch({ current: 0, total: missing.length, failed: 0 });
     let failed = 0;
     try {
-      for (let index = 0; index < missing.length; index += 1) {
-        const found = await findPhoto(missing[index], true);
+      for (const [index, product] of missing.entries()) {
+        const found = await findPhoto(product, true);
         if (!found) failed += 1;
         setPhotoBatch({ current: index + 1, total: missing.length, failed });
         if (index < missing.length - 1) await new Promise((resolve) => window.setTimeout(resolve, 1200));

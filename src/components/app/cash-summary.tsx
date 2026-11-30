@@ -11,7 +11,7 @@ function periodStart(period: "today" | "week" | "month" | "date", selectedDate: 
   const start = new Date(now);
   if (period === "date" && selectedDate) {
     const [year, month, day] = selectedDate.split("-").map(Number);
-    return new Date(year, month - 1, day);
+    return new Date(year ?? now.getFullYear(), (month ?? now.getMonth() + 1) - 1, day ?? now.getDate());
   }
   start.setHours(0, 0, 0, 0);
   if (period === "week") start.setDate(start.getDate() - 6);
