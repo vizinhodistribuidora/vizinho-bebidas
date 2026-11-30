@@ -76,7 +76,7 @@ export function ProductModal({ product, onClose }: { product: Product | null; on
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(8);
   };
   const handleAddToCart = (event: MouseEvent<HTMLElement>) => {
-    if (!product || soldOut || !isTempAvailable || added || (product.flavor_mode === "multiple" && !flavor)) return;
+    if (!product || soldOut || !isTempAvailable || added || (product.flavor_mode === "multiple" && (!flavor || !availableFlavors.some((item) => item.name === flavor)))) return;
     const deposit = product.is_returnable && !hasBottle ? (product.bottle_deposit_price ?? 0) : 0;
     const success = add({ id: product.id, name: product.name, price: (priceDisplay?.price ?? 0) + deposit, temperature: temp, is_returnable: product.is_returnable, has_bottle: hasBottle, ...(flavor ? { flavor } : {}) }, qty);
     if (!success) return;

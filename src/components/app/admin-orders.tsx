@@ -512,6 +512,10 @@ function OrderEditModal({
 
   const handleSave = async () => {
     if (!order) return;
+    if (items.some((item) => item.product_id && products.find((product) => product.id === item.product_id)?.flavor_mode === "multiple" && (!item.flavor || !products.find((product) => product.id === item.product_id)?.flavors.some((flavor) => flavor.name === item.flavor && flavor.available)))) {
+      toast.error("Selecione um sabor disponível para cada produto com sabores.");
+      return;
+    }
     setSaving(true);
     try {
       if (!supabase) throw new Error("Supabase não configurado");

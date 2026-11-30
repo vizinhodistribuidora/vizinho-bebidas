@@ -15,4 +15,5 @@ describe("productSchema", () => {
   it("requires a deposit value for returnable products", () => expect(productSchema.safeParse({ ...valid, is_returnable: true }).success).toBe(false));
   it("requires available flavor entries for multi-flavor products", () => expect(productSchema.safeParse({ ...valid, flavor_mode: "multiple", flavors: [{ name: "Original", available: true }, { name: "Mango", available: true }] }).success).toBe(true));
   it("rejects multiple flavor mode without options", () => expect(productSchema.safeParse({ ...valid, flavor_mode: "multiple", flavors: [] }).success).toBe(false));
+  it("rejects duplicate flavor names regardless of letter case", () => expect(productSchema.safeParse({ ...valid, flavor_mode: "multiple", flavors: [{ name: "Original", available: true }, { name: "original", available: false }] }).success).toBe(false));
 });

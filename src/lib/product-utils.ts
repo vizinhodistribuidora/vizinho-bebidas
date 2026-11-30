@@ -23,7 +23,7 @@ export function getAvailableStock(product: Product): number {
  * Returns whether the product is sold out (no available stock).
  */
 export function isSoldOut(product: Product): boolean {
-  return getAvailableStock(product) === 0;
+  return getAvailableStock(product) === 0 || (product.flavor_mode === "multiple" && !product.flavors.some((flavor) => flavor.available));
 }
 
 /**
@@ -31,6 +31,10 @@ export function isSoldOut(product: Product): boolean {
  */
 export function getTemperatureBadge(product: Product) {
   const available = getAvailableStock(product);
+
+  if (product.flavor_mode === "multiple" && !product.flavors.some((flavor) => flavor.available)) {
+    return { label: "Esgotado", showBadge: true, variant: "destructive" as const };
+  }
 
   if (product.temperature_mode === "none") {
     return { label: "", showBadge: false };
