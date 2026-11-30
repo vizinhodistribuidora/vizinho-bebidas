@@ -1,12 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, ShoppingBasket, Wine } from "lucide-react";
+import { ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, ShoppingBasket, Wine, Cigarette, Snowflake, BottleWine, CupSoda } from "lucide-react";
 import { ProductCard } from "@/components/app/product-card";
 import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
 import { HeroMotion } from "@/components/HeroMotion";
 import { ProductImage } from "@/components/app/product-image";
-import { StoreStatusBadge } from "@/components/app/store-status-badge";
 import { DeliveryAddressPill } from "@/components/app/delivery-address-pill";
 import { useCategories, useActiveProducts, type Category, type Product } from "@/hooks/use-public-products";
 import { usePublicCombos } from "@/hooks/use-public-combos";
@@ -29,18 +28,40 @@ export const Route = createFileRoute("/")({
 });
 
 const categoryIcons: Record<string, typeof Beer> = {
+  Cervejas: Beer,
   "Cerveja Latão": Beer,
-  "Cerveja Garrafa": Beer,
-  Refrigerante: Beer,
+  "Cerveja Garrafa": BottleWine,
+  Refrigerante: CupSoda,
+  Refrigerantes: CupSoda,
   Energético: Zap,
-  "Gelo e Carvão": ShoppingBasket,
+  Energéticos: Zap,
+  "Gelo e Carvão": Snowflake,
+  Gelo: Snowflake,
+  Carvão: ShoppingBasket,
   Whisky: Wine,
   Gin: Wine,
-  Vodka: Wine,
-  Licor: Wine,
+  Vodka: BottleWine,
+  Licor: BottleWine,
   Vinho: Wine,
-  Cachaça: Wine,
-  Cigarro: ShoppingBasket,
+  Destilados: BottleWine,
+  Cachaça: BottleWine,
+  Cigarro: Cigarette,
+  Conveniência: ShoppingBasket,
+  cervejas: Beer,
+  "cerveja-latao": Beer,
+  "cerveja-garrafa": BottleWine,
+  refrigerantes: CupSoda,
+  energeticos: Zap,
+  "gelo-e-carvao": Snowflake,
+  whisky: Wine,
+  gin: BottleWine,
+  vodka: BottleWine,
+  licor: BottleWine,
+  vinho: Wine,
+  cachaca: BottleWine,
+  cigarro: Cigarette,
+  destilados: BottleWine,
+  conveniencia: ShoppingBasket,
 };
 
 function Index() {
@@ -105,16 +126,15 @@ function Index() {
   const formatBrl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
   return (
-    <main className="mx-auto min-h-screen max-w-2xl pb-32">
-      <header className="bg-[#F6F5F2]">
+    <main className="mx-auto min-h-screen max-w-2xl bg-background pb-32">
+      <header className="bg-[#1f2126]">
         <HeroMotion onCtaClick={() => goToShowcase("categorias-de-produtos")} />
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
-          <StoreStatusBadge />
+        <div className="flex flex-wrap items-center gap-2 bg-[#1f2126] px-3 pb-3 pt-2 sm:px-4">
           <DeliveryAddressPill />
         </div>
-        <div className="mt-4 flex gap-2 px-3 pb-4 sm:px-4">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 py-3 shadow-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30">
-            <Search className="size-4 shrink-0 text-muted-foreground" />
+        <div className="flex gap-2 bg-[#1f2126] px-3 pb-5 sm:px-4">
+          <label className="flex min-h-12 min-w-0 flex-1 items-center gap-2 border-b-2 border-[#f2b63d] bg-white px-3.5 py-3 focus-within:border-[#ff0000]">
+            <Search className="size-4 shrink-0 text-[#1f2126]" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -127,8 +147,8 @@ function Index() {
             type="button"
             aria-label={sortPrice ? "Ordenar por destaque" : "Ordenar por menor preço"}
             onClick={() => setSortPrice((current) => !current)}
-            className={`flex size-12 shrink-0 items-center justify-center rounded-[10px] border font-bold shadow-card transition-colors ${
-              sortPrice ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"
+            className={`spring-tactile flex size-12 shrink-0 items-center justify-center border-2 font-bold shadow-[3px_3px_0_#ff0000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2b63d] ${
+              sortPrice ? "border-[#f2b63d] bg-[#f2b63d] text-[#1f2126]" : "border-white/20 bg-[#1f2126] text-white"
             }`}
           >
             <ArrowUpDown className="size-4" />
@@ -177,7 +197,7 @@ function Index() {
             <div key={activeSection === "categorias-de-produtos" ? `categorias-${pulseKey}` : "categorias-static"} className={activeSection === "categorias-de-produtos" ? "animate-spring-land" : ""}>
               <div className="flex items-end justify-between px-5">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Escolha uma categoria</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-red">Do balcão do Vizinho</p>
                   <h2 className="mt-1 text-lg font-extrabold text-foreground"><span key={activeSection === "categorias-de-produtos" ? `categorias-${pulseKey}` : "categorias"} className={activeSection === "categorias-de-produtos" ? "inline-block animate-section-spring-pulse" : "inline-block"}>Encontre o seu favorito</span></h2>
                 </div>
               </div>
@@ -185,7 +205,21 @@ function Index() {
                 {categories?.map((category) => {
                   const Icon = categoryIcons[category.name] ?? Beer;
                   const isActive = active === category.name;
-                  return <button key={category.id} aria-pressed={isActive} onClick={() => navigateToSection(`categoria-${category.id}`, 88)} className={`spring-tactile flex min-w-[108px] flex-col items-center gap-2 rounded-[10px] border px-4 py-3 shadow-card ${isActive ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/70"}`}><Icon className="size-5" /><span className="whitespace-nowrap text-xs font-bold">{category.name}</span></button>;
+                  return (
+                    <button
+                      key={category.id}
+                      aria-pressed={isActive}
+                      onClick={() => navigateToSection(`categoria-${category.id}`, 88)}
+                      className={`spring-tactile flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-3 text-left text-sm font-extrabold ${
+                        isActive
+                          ? "border-[#ff0000] bg-[#1f2126] text-[#f2b63d]"
+                          : "border-transparent bg-transparent text-foreground hover:border-[#f2b63d]"
+                      }`}
+                    >
+                      <Icon aria-hidden="true" className="size-5" />
+                      <span className="whitespace-nowrap">{category.name}</span>
+                    </button>
+                  );
                 })}
               </div>
             </div>
@@ -203,10 +237,17 @@ function Index() {
         </>
       )}
 
-      <nav className="sticky top-0 z-20 mt-6 border-y border-border bg-card/95 shadow-card backdrop-blur-xl">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-3 pl-14">
+      <nav aria-label="Categorias de produtos" className="sticky top-0 z-20 mt-6 border-y border-border bg-background">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto px-5 py-2 pl-14">
           {categories?.map((c) => (
-            <button key={c.id} aria-pressed={active === c.name} onClick={() => navigateToSection(`categoria-${c.id}`, 88)} className="spring-tactile relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c.name}</button>
+            <button
+              key={c.id}
+              aria-pressed={active === c.name}
+              onClick={() => navigateToSection(`categoria-${c.id}`, 88)}
+              className="spring-tactile min-h-11 shrink-0 border-b-2 border-transparent px-3 text-xs font-bold text-muted-foreground aria-pressed:border-[#ff0000] aria-pressed:text-foreground"
+            >
+              {c.name}
+            </button>
           ))}
         </div>
       </nav>

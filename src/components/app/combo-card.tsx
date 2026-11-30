@@ -73,13 +73,13 @@ export function ComboCard({ combo, className = "" }: { combo: PublicCombo; class
               {...tap}
               onClick={handleAddToCart}
               disabled={!available}
-              className={`flex items-center gap-1 rounded-[8px] px-3 py-2 text-xs font-bold transition ${
+              className={`flex min-h-11 items-center gap-2 border-2 px-3 py-2 text-xs font-extrabold uppercase tracking-wide transition-[translate,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f2126] ${
                 !available
-                  ? "bg-muted text-muted-foreground cursor-not-allowed"
-                  : "bg-primary text-primary-foreground hover:brightness-95"
+                  ? "cursor-not-allowed border-border bg-muted text-muted-foreground"
+                  : "border-[#1f2126] bg-[#f2b63d] text-[#1f2126] shadow-[3px_3px_0_#ff0000] hover:-translate-y-0.5"
               }`}
             >
-              {available ? "Quero" : "Indisponível"}
+              {available ? "Adicionar" : "Indisponível"}
               {available && <ArrowRight className="size-3.5" />}
             </motion.button>
           </div>
