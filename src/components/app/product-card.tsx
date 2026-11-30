@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { motion } from "framer-motion";
 import { Heart, Plus, AlertCircle, Snowflake, Recycle } from "lucide-react";
 import { brl } from "@/lib/format";
@@ -6,6 +6,8 @@ import { SPRING, tap } from "@/lib/motion";
 import { getTemperatureBadge, getPriceDisplay, hasReturnableBadge, isSoldOut } from "@/lib/product-utils";
 import type { Product } from "@/lib/database.types";
 import { ProductImage } from "@/components/app/product-image";
+import { useCart } from "@/components/app/cart-context";
+import { pointFromEvent, useFlyToBag } from "@/components/app/fly-to-bag";
 
 export function Tag({ tag }: { tag: string }) {
   const Icon = tag === "Gelada" ? Snowflake : Recycle;
@@ -22,6 +24,24 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen: () 
   const priceDisplay = getPriceDisplay(product);
   const soldOut = isSoldOut(product);
   const showReturnable = hasReturnableBadge(product);
+  const { add } = useCart();
+  const fly = useFlyToBag();
+  // Sem escolhas pendentes (temperatura/casco), o "+" adiciona direto; caso contrário abre o modal.
+  const needsChoices = product.temperature_mode === "dual" || product.is_returnable;
+
+  const handleQuickAdd = (event: MouseEvent<HTMLElement>) => {
+    if (soldOut) return;
+    if (needsChoices) { onOpen(); return; }
+    const added = add({
+      id: product.id,
+      name: product.name,
+      price: priceDisplay.price,
+      temperature: product.temperature_mode === "always_cold" ? "cold" : "none",
+      is_returnable: false,
+      has_bottle: true,
+    }, 1);
+    if (added) fly(pointFromEvent(event));
+  };
 
   return (
     <motion.article
@@ -100,7 +120,7 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen: () 
         <motion.button
           type="button"
           aria-label={soldOut ? "Esgotado" : `Adicionar ${product.name}`}
-          onClick={onOpen}
+          onClick={handleQuickAdd}
           disabled={soldOut}
           {...tap}
           className={`absolute bottom-1.5 right-1.5 flex size-9 items-center justify-center rounded-[8px] text-primary-foreground shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-dark ${
