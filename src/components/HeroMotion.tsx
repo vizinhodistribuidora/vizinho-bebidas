@@ -117,8 +117,6 @@ const ctaFillCounter: Variants = {
 
 /* --------------------------------- logo --------------------------------- */
 
-// O PNG é quadrado (2048×2052) com a logo ocupando só a faixa central (~2:1).
-// A imagem é recortada via posicionamento para o container ter a proporção da logo.
 function LogoImage({ alt }: { alt: string }) {
   return (
     <img
@@ -126,7 +124,7 @@ function LogoImage({ alt }: { alt: string }) {
       alt={alt}
       draggable={false}
       fetchPriority="high"
-      className="absolute left-[-5.3%] top-[-64.4%] block h-auto w-[107%] max-w-none select-none"
+      className="block h-auto w-auto max-h-full max-w-full object-contain p-3"
     />
   );
 }
@@ -219,7 +217,7 @@ function ImpactAct() {
         {/* Slam da logo */}
         <motion.span
           layoutId={LOGO_LAYOUT_ID}
-          className="relative col-start-1 row-start-1 block aspect-[2/1] w-[min(80vw,22rem)] overflow-hidden"
+          className="relative col-start-1 row-start-1 grid size-[min(80vw,22rem)] place-items-center"
           initial={{ scale: 2.8, rotate: -18, opacity: 0 }}
           animate={{ scale: 1, rotate: 0, opacity: 1 }}
           transition={{
@@ -419,18 +417,18 @@ export function HeroMotion({ onCtaClick }: { onCtaClick?: () => void }) {
         >
           {/* Topo: logo encaixada + pílula */}
           <div className="flex items-start justify-between gap-3">
-            <div className="aspect-[2/1] w-32 shrink-0 sm:w-40">
+            <div className="size-16 shrink-0 sm:size-[72px]">
               {phase !== "intro" && (
                 <button
                   type="button"
                   onClick={replayIntro}
                   aria-label="Vizinho Distribuidora — rever abertura"
-                  className="block size-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2b63d]"
+                  className="grid size-full place-items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2b63d]"
                 >
                   <motion.span
                     layoutId={LOGO_LAYOUT_ID}
                     transition={{ layout: { duration: 0.65, ease: EASE } }}
-                    className={`relative block size-full overflow-hidden ${
+                    className={`grid size-full place-items-center ${
                       phase === "final" ? "" : "z-[60]"
                     }`}
                   >

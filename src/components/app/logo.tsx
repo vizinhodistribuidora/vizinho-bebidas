@@ -17,18 +17,14 @@ export function Logo({ onClick }: { onClick?: () => void }) {
       to="/"
       onClick={returnHome}
       aria-label="Vizinho Distribuidora — Início"
-      className={`group relative grid size-[76px] shrink-0 place-items-center rounded-full transition-[transform,filter] duration-500 [transition-timing-function:cubic-bezier(.2,1.4,.4,1)] hover:rotate-[-3deg] hover:scale-[1.06] hover:drop-shadow-[0_0_12px_rgba(242,182,61,0.38)] active:scale-95 ${pulse ? "animate-logo-home-pulse" : ""}`}
+      className={`group relative grid size-[76px] shrink-0 place-items-center transition-[transform,filter] duration-500 [transition-timing-function:cubic-bezier(.2,1.4,.4,1)] hover:rotate-[-3deg] hover:scale-[1.06] hover:drop-shadow-[0_0_12px_rgba(242,182,61,0.38)] active:scale-95 ${pulse ? "animate-logo-home-pulse" : ""}`}
     >
-      <span className="logo-medallion relative grid size-[68px] place-items-center overflow-hidden rounded-full border border-[#F2B63D] bg-[radial-gradient(circle_at_35%_25%,#fff9e8,#e7d9b6_60%,#b8893c)] shadow-[0_8px_22px_-7px_rgba(0,0,0,0.72),inset_0_1px_3px_rgba(255,255,255,0.8)] transition-shadow duration-500 group-hover:shadow-[0_10px_28px_-7px_rgba(242,182,61,0.4),inset_0_1px_3px_rgba(255,255,255,0.8)]">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-[3px] rounded-full border border-[#8d6427]/70" />
-        <span aria-hidden="true" className="pointer-events-none absolute inset-[6px] rounded-full border border-white/55" />
-        <img
-          src="/logo-vizinho.jpeg"
-          alt=""
-          className="relative z-10 size-[56px] rounded-full object-contain mix-blend-multiply"
-        />
-        <span aria-hidden="true" className="logo-sheen pointer-events-none absolute inset-0 z-20 rounded-full" />
-      </span>
+      <img
+        src="/logo-vizinho.png"
+        alt=""
+        draggable={false}
+        className="block h-auto w-auto max-h-full max-w-full object-contain p-1"
+      />
     </Link>
   );
 }
