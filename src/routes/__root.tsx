@@ -18,6 +18,7 @@ import { CartBar } from "@/components/app/cart-bar";
 import { CartModal } from "@/components/app/cart-modal";
 import { FlyToBagProvider } from "@/components/app/fly-to-bag";
 import { CustomerProvider } from "@/components/app/customer-context";
+import { FavoritesProvider } from "@/components/app/favorites-context";
 import { Toaster } from "@/components/ui/sonner";
 import { reportAppError } from "../lib/error-reporting";
 
@@ -81,5 +82,5 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdmin = pathname.startsWith("/admin");
-  return <QueryClientProvider client={queryClient}><CustomerProvider><CartProvider><FlyToBagProvider><SideNav /><Outlet />{!isAdmin && pathname !== "/checkout" && <CartBar />}{!isAdmin && <CartModal />}<Toaster /></FlyToBagProvider></CartProvider></CustomerProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><CustomerProvider><FavoritesProvider><CartProvider><FlyToBagProvider><SideNav /><Outlet />{!isAdmin && pathname !== "/checkout" && <CartBar />}{!isAdmin && <CartModal />}<Toaster /></FlyToBagProvider></CartProvider></FavoritesProvider></CustomerProvider></QueryClientProvider>;
 }

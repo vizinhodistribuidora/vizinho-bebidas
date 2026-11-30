@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from "framer-motion";
-import { ChevronRight, History, Layers, Lock, PartyPopper, Sparkles, User, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronRight, Heart, History, Layers, Lock, PartyPopper, Sparkles, User, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useActiveProducts } from "@/hooks/use-public-products";
@@ -205,6 +205,11 @@ export function SideNav() {
                           </button>
                         </motion.div>
                       )}
+                      <motion.div variants={rise}>
+                        <Link to="/curtidos" onClick={() => setOpen(false)} className={rowClass}>
+                          <Heart className="size-5 text-[#1f2126]" /><span className="flex-1">Produtos curtidos</span><ChevronRight className="size-4 text-muted-foreground" />
+                        </Link>
+                      </motion.div>
                       <motion.div variants={rise}>
                         <Link to="/perfil" onClick={() => setOpen(false)} className={rowClass}>
                           <User className="size-5 text-[#1f2126]" /><span className="flex-1">Meus Dados</span><ChevronRight className="size-4 text-muted-foreground" />

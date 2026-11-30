@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Beer, ChevronRight, Search, Flame, Zap, ShoppingBasket, Wine, CupSoda, Snowflake, Martini, Cigarette } from "lucide-react";
+import { Beer, ChevronRight, Search, Flame, Zap, Wine, CupSoda, Snowflake, Martini, Cigarette } from "lucide-react";
 import { ProductCard } from "@/components/app/product-card";
 import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
@@ -47,7 +47,6 @@ function Index() {
   const [selected, setSelected] = useState<Product | null>(null);
   const [active, setActive] = useState<string>("");
   const [query, setQuery] = useState("");
-  const [sortPrice, setSortPrice] = useState(false);
   const refs = useRef<Partial<Record<string, HTMLElement | null>>>({});
   const navigate = useNavigate();
   const { activeSection, pulseKey, navigateToSection } = useSpringNavigation();
@@ -71,7 +70,6 @@ function Index() {
   const resetHome = useCallback(() => {
     setQuery("");
     setActive("");
-    setSortPrice(false);
     setSelected(null);
     void navigate({ to: "/" });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -97,7 +95,7 @@ function Index() {
         p.category_id === category.id &&
         (!normalizedQuery || `${p.name} ${p.description ?? ""} ${p.volume_label ?? ""}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery)),
     );
-    return sortPrice ? [...matching].sort((a, b) => a.price - b.price) : matching;
+    return matching;
   };
 
   const hasResults = (categories ?? []).some((category) => visibleProducts(category).length > 0);
@@ -112,8 +110,8 @@ function Index() {
           <StoreStatusBadge />
           <DeliveryAddressPill />
         </div>
-        <div className="mt-4 flex gap-2 px-3 pb-4 sm:px-4">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#1f2126]/[0.08] bg-white px-4 py-3 shadow-[0_5px_18px_rgba(31,33,38,0.05)] transition focus-within:border-[#f2b63d] focus-within:ring-2 focus-within:ring-[#f2b63d]/30">
+        <div className="mt-4 px-3 pb-4 sm:px-4">
+          <label className="flex min-w-0 items-center gap-2 rounded-full border border-[#1f2126]/[0.08] bg-white px-4 py-3 shadow-[0_5px_18px_rgba(31,33,38,0.05)] transition focus-within:border-[#f2b63d] focus-within:ring-2 focus-within:ring-[#f2b63d]/30">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={query}
@@ -123,18 +121,7 @@ function Index() {
               className="w-full bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground"
             />
           </label>
-          <button
-            type="button"
-            aria-label={sortPrice ? "Ordenar por destaque" : "Ordenar por menor preço"}
-            onClick={() => setSortPrice((current) => !current)}
-            className={`spring-tactile flex size-12 shrink-0 items-center justify-center rounded-full border font-bold shadow-[0_4px_14px_rgba(31,33,38,0.06)] transition-colors ${
-              sortPrice ? "border-[#1f2126] bg-[#1f2126] text-white" : "border-[#1f2126]/[0.08] bg-white text-foreground"
-            }`}
-          >
-            <ArrowUpDown className="size-4" />
-          </button>
         </div>
-        {sortPrice && <p className="-mt-2 px-4 pb-4 text-xs font-semibold text-muted-foreground">Produtos ordenados pelo menor preço.</p>}
       </header>
 
       {!normalizedQuery && (
@@ -221,7 +208,7 @@ function Index() {
             {(categories ?? []).map((c) => {
               const items = visibleProducts(c);
               if (!items.length) return null;
-              return <section key={c.id} id={`categoria-${c.id}`} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20"><div className="mb-3 flex items-baseline justify-between"><h2 className="text-base font-extrabold text-foreground"><span key={activeSection === `categoria-${c.id}` ? `${c.id}-${pulseKey}` : c.id} className={activeSection === `categoria-${c.id}` ? "inline-block animate-section-spring-pulse" : "inline-block"}>{c.name}</span></h2><span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span></div><div key={`${c.id}-${query}-${sortPrice}`} className="grid gap-3 sm:grid-cols-2">{items.map((p) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />)}</div></section>;
+              return <section key={c.id} id={`categoria-${c.id}`} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20"><div className="mb-3 flex items-baseline justify-between"><h2 className="text-base font-extrabold text-foreground"><span key={activeSection === `categoria-${c.id}` ? `${c.id}-${pulseKey}` : c.id} className={activeSection === `categoria-${c.id}` ? "inline-block animate-section-spring-pulse" : "inline-block"}>{c.name}</span></h2><span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span></div><div key={`${c.id}-${query}`} className="grid gap-3 sm:grid-cols-2">{items.map((p) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />)}</div></section>;
             })}
             {!hasResults && <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center shadow-card"><Search className="mx-auto size-6 text-muted-foreground" /><p className="mt-3 font-bold text-foreground">Nenhum item encontrado por aqui</p><p className="mt-1 text-sm text-muted-foreground">Tente buscar por outro nome ou categoria.</p>{normalizedQuery && <button type="button" onClick={() => setQuery("")} className="mt-3 inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground">Limpar busca</button>}</div>}
           </>

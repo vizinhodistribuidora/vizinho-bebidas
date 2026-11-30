@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.customer_favorites FROM authenticated;

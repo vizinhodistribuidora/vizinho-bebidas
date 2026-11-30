@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -55,10 +55,32 @@ function CheckoutForm() {
   const [selectedId, setSelectedId] = useState(profile.defaultAddressId ?? profile.addresses[0]?.id ?? null);
   const [editing, setEditing] = useState<SavedAddress | null>(null);
   const [receipt, setReceipt] = useState<{ code: string; url: string } | null>(null);
+  const [geocoding, setGeocoding] = useState(false);
   const request = useRef<{ fingerprint: string; id: string } | null>(null);
+  const geocodeRequest = useRef<string | null>(null);
   const busy = useRef(false);
   const selectedAddress = addresses.find((a) => a.id === selectedId) ?? null;
   const quote = settings ? deliveryQuote(settings, selectedAddress, total) : { fee: 0, available: false, message: "" };
+
+  useEffect(() => {
+    if (!settings || !selectedAddress || selectedAddress.lat != null || selectedAddress.lng != null || !selectedAddress.street.trim() || !selectedAddress.number.trim() || !selectedAddress.neighborhood.trim() || !selectedAddress.city.trim() || !selectedAddress.state.trim()) {
+      setGeocoding(false);
+      geocodeRequest.current = null;
+      return;
+    }
+    const requestKey = `${selectedAddress.id}:${selectedAddress.street}:${selectedAddress.number}:${selectedAddress.neighborhood}:${selectedAddress.city}:${selectedAddress.state}`;
+    if (geocodeRequest.current === requestKey) return;
+    geocodeRequest.current = requestKey;
+    setGeocoding(true);
+    void geocodeAddress(selectedAddress).then((point) => {
+      if (!point || geocodeRequest.current !== requestKey) return;
+      setAddresses((current) => current.map((address) => address.id === selectedAddress.id ? { ...address, ...point } : address));
+    }).catch(() => {
+      // O checkout mantém a taxa estimada disponível quando o serviço de mapas falha.
+    }).finally(() => {
+      if (geocodeRequest.current === requestKey) setGeocoding(false);
+    });
+  }, [settings, selectedAddress?.id, selectedAddress?.street, selectedAddress?.number, selectedAddress?.neighborhood, selectedAddress?.city, selectedAddress?.state, selectedAddress?.lat, selectedAddress?.lng]);
   const fee = values.delivery === "pickup" ? 0 : quote.fee;
   const orderTotal = total + fee;
   const open = settings ? isStoreOpen(settings.hours_mode, settings.operating_hours).isOpen : false;
@@ -143,7 +165,7 @@ function CheckoutForm() {
           {addresses.map((address) => <div key={address.id} className={`rounded-[8px] border p-3 ${selectedId === address.id ? "border-primary bg-primary/10" : ""}`}><label className="flex cursor-pointer items-start gap-2 text-sm"><input type="radio" name="saved-address" checked={selectedId === address.id} onChange={() => setSelectedId(address.id)} className="mt-1" /><span><strong>{address.label || "Endereço"}</strong><span className="block text-xs text-muted-foreground">{addressText(address)}</span></span></label><Button type="button" variant="ghost" size="sm" onClick={() => setEditing(address)}><Pencil className="mr-1 size-3" />Editar</Button></div>)}
           {!editing && <Button type="button" variant="outline" className="w-full" onClick={() => setEditing(emptyAddress())}><Plus className="mr-2 size-4" />{addresses.length ? "Novo endereço" : "Adicionar endereço / usar localização"}</Button>}
           {editing && <div><AddressEditor key={editing.id} initial={editing} onCancel={() => setEditing(null)} onSave={(address) => { setAddresses((prev) => [...prev.filter((a) => a.id !== address.id), address]); setSelectedId(address.id); setEditing(null); }} /></div>}
-          {selectedAddress && <div className="rounded-[8px] bg-background p-3 text-xs"><p className={quote.available ? "text-muted-foreground" : "text-accent-red"}><MapPin className="mr-1 inline size-3" />{quote.message}</p><p className="mt-1 font-bold">Entrega: {brl(fee)}</p></div>}
+          {selectedAddress && <div className="rounded-[8px] bg-background p-3 text-xs"><p className={quote.available ? "text-muted-foreground" : "text-accent-red"}><MapPin className="mr-1 inline size-3" />{geocoding ? "Calculando a distância e atualizando o frete…" : quote.message}</p><p className="mt-1 font-bold">Entrega: {brl(fee)}</p></div>}
         </>}
       </section>
       <section className="space-y-3 rounded-[10px] border bg-card p-4 shadow-card"><h2 className="font-bold">Pagamento</h2><div className="flex flex-wrap gap-2">{availablePayments.map((method) => <Button key={method} type="button" variant={values.payment === method ? "default" : "outline"} aria-pressed={values.payment === method} onClick={() => form.setValue("payment", method)}>{settings?.payment_methods[method].label}</Button>)}</div>{!availablePayments.length && <p className="text-sm text-accent-red">Nenhum pagamento habilitado no momento.</p>}<p className="rounded-[8px] bg-background p-3 text-sm text-muted-foreground">{values.payment === "card" ? "A cobrança no cartão será feita pelo motoboy no momento da entrega." : values.payment === "pix" ? "A chave Pix será enviada pelo WhatsApp. Após pagar, envie o comprovante por lá." : values.payment === "cash" ? "O pagamento em dinheiro será feito ao motoboy na entrega." : "Selecione uma forma de pagamento."}</p>{settings?.payment_methods[values.payment]?.note && <p className="text-xs text-muted-foreground">{settings.payment_methods[values.payment].note}</p>}{cashEnabled && <label className="block text-sm">Troco para (opcional)<Input {...form.register("change")} inputMode="decimal" placeholder="Ex.: 100,00" /></label>}</section>

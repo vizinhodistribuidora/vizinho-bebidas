@@ -1,0 +1,1 @@
+CREATE TABLE public.customer_favorites (user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, product_id));

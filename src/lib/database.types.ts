@@ -187,6 +187,7 @@ export type Database = {
       credit_accounts: TableShape<CreditAccount>;
       credit_transactions: TableShape<CreditTransaction>;
       store_settings: TableShape<StoreSettings>;
+      customer_favorites: TableShape<{ user_id: string; product_id: string; created_at: string }>;
     };
     Views: Record<string, never>;
     Functions: {

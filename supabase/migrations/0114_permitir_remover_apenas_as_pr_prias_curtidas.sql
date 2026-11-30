@@ -1,0 +1,1 @@
+CREATE POLICY customer_favorites_delete_own ON public.customer_favorites FOR DELETE TO authenticated USING (auth.uid() = user_id);

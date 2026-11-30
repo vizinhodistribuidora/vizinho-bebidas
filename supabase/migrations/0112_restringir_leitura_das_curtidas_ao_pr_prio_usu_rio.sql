@@ -1,0 +1,1 @@
+CREATE POLICY customer_favorites_select_own ON public.customer_favorites FOR SELECT TO authenticated USING (auth.uid() = user_id);

@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT, DELETE ON TABLE public.customer_favorites TO authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.customer_favorites TO service_role;

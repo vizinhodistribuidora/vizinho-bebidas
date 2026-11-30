@@ -1,0 +1,1 @@
+ALTER TABLE public.customer_favorites ENABLE ROW LEVEL SECURITY;

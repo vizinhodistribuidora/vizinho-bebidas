@@ -1,6 +1,8 @@
 import { useState, type MouseEvent } from "react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import { Heart, Plus, AlertCircle, Snowflake, Recycle } from "lucide-react";
+import { useFavorites } from "@/components/app/favorites-context";
 import { brl } from "@/lib/format";
 import { SPRING, tap } from "@/lib/motion";
 import { getTemperatureBadge, getPriceDisplay, hasReturnableBadge, isSoldOut } from "@/lib/product-utils";
@@ -19,7 +21,9 @@ export function Tag({ tag }: { tag: string }) {
 }
 
 export function ProductCard({ product, onOpen }: { product: Product; onOpen: () => void }) {
-  const [favorite, setFavorite] = useState(false);
+  const { productIds, ready, toggle } = useFavorites();
+  const favorite = productIds.includes(product.id);
+  const [savingFavorite, setSavingFavorite] = useState(false);
   const badge = getTemperatureBadge(product);
   const priceDisplay = getPriceDisplay(product);
   const soldOut = isSoldOut(product);
@@ -111,9 +115,10 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen: () 
           type="button"
           aria-label={favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
           aria-pressed={favorite}
-          onClick={(e) => { e.stopPropagation(); setFavorite((value) => !value); }}
+          disabled={!ready || savingFavorite}
+          onClick={(e) => { e.stopPropagation(); setSavingFavorite(true); void toggle(product.id).catch((error: Error) => toast.error(error.message || "Não foi possível atualizar os curtidos.")).finally(() => setSavingFavorite(false)); }}
           {...tap}
-          className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-[8px] border border-border bg-card text-foreground shadow-card"
+          className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-[8px] border border-border bg-card text-foreground shadow-card disabled:opacity-60"
         >
           <Heart className={`size-4 ${favorite ? "fill-accent-red text-accent-red" : ""}`} />
         </motion.button>

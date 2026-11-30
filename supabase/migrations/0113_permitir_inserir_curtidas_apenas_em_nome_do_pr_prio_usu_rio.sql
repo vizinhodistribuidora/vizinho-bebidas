@@ -1,0 +1,1 @@
+CREATE POLICY customer_favorites_insert_own ON public.customer_favorites FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
