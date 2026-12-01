@@ -22,7 +22,7 @@ function markSeen() {
 }
 
 const BANDS = [C.red, C.gold, C.bg];
-const WORDS = [{ text: "GELADA", color: C.white }, { text: "RÁPIDA", color: C.gold }, { text: "NO TALO", color: C.red }];
+const WORDS = [{ text: "BEBIDAS", color: C.white }, { text: "CONFIANÇA", color: C.gold }, { text: "QUALIDADE", color: C.red }];
 const DISTANCES = [150, 250, 195, 290];
 const PARTICLES = Array.from({ length: 16 }, (_, i) => {
   const angle = (i / 16) * Math.PI * 2 + ((i % 3) - 1) * 0.14;
