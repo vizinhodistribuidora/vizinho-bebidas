@@ -5,15 +5,16 @@ import { useActiveProducts } from "@/hooks/use-public-products";
 import { usePublicCombos } from "@/hooks/use-public-combos";
 import { cartKey, itemLimit } from "@/lib/cart";
 
-const itemSchema = z.object({ id: z.string().uuid(), name: z.string(), price: z.number().nonnegative(), quantity: z.number().int().positive().max(100), temperature: z.enum(["cold", "ambient", "none"]), is_returnable: z.boolean(), has_bottle: z.boolean(), flavor: z.string().optional() });
+const itemSchema = z.object({ id: z.string().uuid(), name: z.string(), price: z.number().nonnegative(), quantity: z.number().int().positive().max(100), temperature: z.enum(["cold", "ambient", "none"]), is_returnable: z.boolean(), has_bottle: z.boolean(), flavor: z.string().optional(), combo_group: z.string().uuid().optional(), combo_role: z.enum(["base", "energy-can", "energy-2l", "flavored-ice", "ice-sack"]).optional() });
 export type CartItem = z.infer<typeof itemSchema>;
-type CartItemInput = Pick<CartItem, "id" | "name" | "price"> & Partial<Pick<CartItem, "temperature" | "is_returnable" | "has_bottle" | "flavor">>;
+type CartItemInput = Pick<CartItem, "id" | "name" | "price"> & Partial<Pick<CartItem, "temperature" | "is_returnable" | "has_bottle" | "flavor" | "combo_group" | "combo_role">>;
 type CartCtx = {
   items: CartItem[]; count: number; total: number; ready: boolean; open: boolean;
   setOpen: (open: boolean) => void;
   add: (item: CartItemInput, qty?: number) => boolean;
   updateQuantity: (item: CartItem, quantity: number) => void;
   remove: (item: CartItem) => void;
+  removeCombo: (groupId: string) => void;
   clear: () => void;
 };
 const Ctx = createContext<CartCtx | null>(null);
@@ -47,15 +48,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => existing ? prev.map((row) => cartKey(row) === cartKey(item) ? { ...item, quantity } : row) : [...prev, item]);
     return true;
   };
-  const remove = (item: CartItem) => setItems((prev) => prev.filter((row) => cartKey(row) !== cartKey(item)));
+  const remove = (item: CartItem) => setItems((prev) => prev.filter((row) => item.combo_group ? row.combo_group !== item.combo_group : cartKey(row) !== cartKey(item)));
+  const removeCombo = (groupId: string) => setItems((prev) => prev.filter((row) => row.combo_group !== groupId));
   const updateQuantity = (item: CartItem, quantity: number) => {
     if (quantity <= 0) { remove(item); return; }
     const limit = itemLimit(item, items, products.data ?? [], combos.data ?? []);
     if (quantity > item.quantity && quantity > limit) { toast.error("Limite disponível atingido para esta opção."); return; }
     setItems((prev) => prev.map((row) => cartKey(row) === cartKey(item) ? { ...row, quantity } : row));
   };
+  const clear = () => setItems([]);
   const { count, total } = useMemo(() => ({ count: items.reduce((sum, i) => sum + i.quantity, 0), total: items.reduce((sum, i) => sum + i.price * i.quantity, 0) }), [items]);
-  return <Ctx.Provider value={{ items, count, total, ready, open, setOpen, add, updateQuantity, remove, clear: () => setItems([]) }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ items, count, total, ready, open, setOpen, add, updateQuantity, remove, removeCombo, clear }}>{children}</Ctx.Provider>;
 }
 
 export function useCart() {

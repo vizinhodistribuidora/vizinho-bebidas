@@ -3,7 +3,7 @@ import type { Product } from "./database.types";
 import type { PublicCombo } from "@/hooks/use-public-combos";
 import { brl } from "./format";
 
-export const cartKey = (item: Pick<CartItem, "id" | "temperature" | "has_bottle"> & Partial<Pick<CartItem, "flavor">>) => `${item.id}:${item.temperature}:${item.has_bottle}:${item.flavor ?? ""}`;
+export const cartKey = (item: Pick<CartItem, "id" | "temperature" | "has_bottle"> & Partial<Pick<CartItem, "flavor" | "combo_group" | "combo_role">>) => `${item.id}:${item.temperature}:${item.has_bottle}:${item.flavor ?? ""}:${item.combo_group ?? ""}:${item.combo_role ?? ""}`;
 
 export function requirements(item: CartItem, products: Product[], combos: PublicCombo[]) {
   const product = products.find((p) => p.id === item.id);

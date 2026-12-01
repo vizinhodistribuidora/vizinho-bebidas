@@ -185,7 +185,7 @@ export function SideNav() {
                           <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#1f2126] text-[#f2b63d]"><PartyPopper className="size-6" /></span>
                           <span className="min-w-0 flex-1">
                             <span className="block text-lg font-black leading-tight text-[#1f2126]">Monte seu Combo</span>
-                            <span className="mt-0.5 block text-xs font-semibold leading-snug text-[#1f2126]/80">Escolha suas bebidas e complete o combo</span>
+                            <span className="mt-0.5 block text-xs font-semibold leading-snug text-[#1f2126]/80">Destilado, energético e gelo em três etapas</span>
                           </span>
                           <ChevronRight className="size-5 shrink-0 text-[#1f2126]" />
                         </Link>

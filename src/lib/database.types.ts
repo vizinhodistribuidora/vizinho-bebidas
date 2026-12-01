@@ -203,7 +203,7 @@ export type Database = {
           p_payment_method: "pix" | "card" | "cash";
           p_cash_change_for: number | null;
           p_note: string | null;
-          p_items: { product_id: string; quantity: number; unit_price: number; temperature: "cold" | "ambient" | "none"; has_bottle: boolean; flavor: string | null }[];
+          p_items: { product_id: string; quantity: number; unit_price: number; temperature: "cold" | "ambient" | "none"; has_bottle: boolean; flavor: string | null; combo_group?: string | null; combo_role?: "base" | "energy-can" | "energy-2l" | "flavored-ice" | "ice-sack" | null }[];
         };
         Returns: { code: string; total: number; delivery_fee: number };
         Export: false;

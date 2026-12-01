@@ -1,26 +1,26 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Minus, Plus, Recycle, Snowflake, Sun } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, Check, Minus, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ProductImage } from "@/components/app/product-image";
 import { useCart } from "@/components/app/cart-context";
 import { pointFromEvent, useFlyToBag } from "@/components/app/fly-to-bag";
-import { COMBO_COPY, COMBO_CRATE_SLOTS, COMBO_REWARD_LABEL, COMBO_REWARD_MIN_ITEMS, COMBO_STEPS } from "@/data/combo-builder";
+import { COMBO_COPY, COMBO_STEPS } from "@/data/combo-builder";
 import { useActiveProducts, useCategories } from "@/hooks/use-public-products";
 import type { Product } from "@/lib/database.types";
 import { brl } from "@/lib/format";
 import { SPRING, tap } from "@/lib/motion";
-import { getPriceDisplay, isSoldOut } from "@/lib/product-utils";
+import { isSoldOut } from "@/lib/product-utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/montar-combo")({
   head: () => ({
     meta: [
       { title: "Monte seu Combo — Vizinho Distribuidora" },
-      { name: "description", content: "Escolha a base, o acompanhamento e o toque final e jogue o combo na sacola de uma vez." },
+      { name: "description", content: "Escolha destilado, energético e gelo para montar seu combo." },
       { property: "og:title", content: "Vizinho Distribuidora — Monte seu Combo" },
-      { property: "og:description", content: "Escolha a base, o acompanhamento e o toque final e jogue o combo na sacola de uma vez." },
+      { property: "og:description", content: "Escolha destilado, energético e gelo para montar seu combo." },
       { property: "og:image", content: "/vizinho-logo.jpg" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -29,263 +29,131 @@ export const Route = createFileRoute("/montar-combo")({
   component: ComboBuilder,
 });
 
-type Temperature = "cold" | "ambient" | "none";
-type Selection = { qty: number; temp: Temperature; hasBottle: boolean };
+type Temp = "cold" | "ambient" | "none";
+type ComboRole = "base" | "energy-can" | "energy-2l" | "flavored-ice" | "ice-sack";
+const BASE_SLUGS = ["whisky", "vodka", "gin", "licor"];
+const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const stock = (product: Product) => product.temperature_mode === "dual" ? product.stock_cold > 0 ? product.stock_cold : product.stock_ambient : product.temperature_mode === "always_cold" ? product.stock_cold : product.stock_ambient;
+const temperature = (product: Product): Temp => product.temperature_mode === "always_cold" ? "cold" : product.temperature_mode === "dual" ? product.stock_cold > 0 ? "cold" : "ambient" : "none";
+const defaultPrice = (product: Product) => product.price;
 
-const availableTemps = (p: Product): Temperature[] => {
-  if (p.temperature_mode === "dual") return [p.stock_cold > 0 ? "cold" : null, p.stock_ambient > 0 ? "ambient" : null].filter((t): t is Temperature => t !== null);
-  if (p.temperature_mode === "always_cold") return p.stock_cold > 0 ? ["cold"] : [];
-  return p.stock_ambient > 0 ? ["none"] : [];
-};
-const stockFor = (p: Product, t: Temperature) => (t === "cold" ? p.stock_cold : p.stock_ambient);
-const unitPrice = (p: Product, s: Selection) => getPriceDisplay(p).price + (p.is_returnable && !s.hasBottle ? p.bottle_deposit_price ?? 0 : 0);
-
-function Crate({ lines, count }: { lines: { product: Product; qty: number }[]; count: number }) {
-  const overflow = lines.length > COMBO_CRATE_SLOTS;
-  const visible = overflow ? lines.slice(0, COMBO_CRATE_SLOTS - 1) : lines;
-  return (
-    <ul aria-label={`Engradado do rolê com ${count} ${count === 1 ? "item" : "itens"}`} className="grid grid-cols-6 gap-1.5 rounded-[10px] border-2 border-[#1f2126] bg-[#1f2126] p-1.5">
-      {Array.from({ length: COMBO_CRATE_SLOTS }).map((_, i) => {
-        const line = visible[i];
-        const isOverflow = overflow && i === COMBO_CRATE_SLOTS - 1;
-        return (
-          <li key={i} className={`relative aspect-square overflow-hidden rounded-[8px] ${line || isOverflow ? "bg-white" : "border border-dashed border-white/30 bg-white/5"}`}>
-            <AnimatePresence initial={false}>
-              {line && (
-                <motion.div key={line.product.id} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={SPRING} className="absolute inset-0">
-                  <ProductImage src={line.product.image_url} alt={line.product.name} className="size-full" imgClassName="size-full" rounded="rounded-none" />
-                  <span className="absolute bottom-0 right-0 min-w-4 rounded-tl-[6px] bg-[#1f2126] px-1 text-center text-[10px] font-extrabold tabular-nums text-white">{line.qty}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            {isOverflow && <span className="flex size-full items-center justify-center text-xs font-extrabold tabular-nums text-[#1f2126]">+{lines.length - (COMBO_CRATE_SLOTS - 1)}</span>}
-          </li>
-        );
-      })}
-    </ul>
-  );
+function ProductCard({ product, selected, price, onSelect, children }: {
+  product: Product;
+  selected: boolean;
+  price: number;
+  onSelect?: () => void;
+  children?: ReactNode;
+}) {
+  return <article className={`rounded-[10px] border-2 bg-card p-3 shadow-card ${selected ? "border-[#1f2126]" : "border-border"}`}>
+    <button type="button" onClick={onSelect} aria-pressed={selected} className="flex w-full items-center gap-3 text-left">
+      <ProductImage src={product.image_url} alt={product.name} className="size-16 shrink-0" />
+      <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground">{product.name}</span>{product.volume_label && <span className="block text-xs text-muted-foreground">{product.volume_label}</span>}<span className="mt-1 block text-sm font-extrabold tabular-nums text-foreground">{brl(price)}</span></span>
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1f2126] ${selected ? "bg-[#1f2126] text-[#f2b63d]" : "bg-[#f2b63d] text-[#1f2126]"}`}>{selected ? <Check className="size-5" /> : <Plus className="size-5" />}</span>
+    </button>
+    {children}
+  </article>;
 }
 
-function ProductRow({ product, selection, onToggle, onQty, onTemp, onBottle }: {
-  product: Product;
-  selection: Selection | undefined;
-  onToggle: () => void;
-  onQty: (qty: number) => void;
-  onTemp: (temp: Temperature) => void;
-  onBottle: (hasBottle: boolean) => void;
-}) {
-  const price = getPriceDisplay(product);
-  const temps = availableTemps(product);
-  const selected = !!selection;
-  const max = selection ? stockFor(product, selection.temp) : 0;
-  return (
-    <motion.li layout="position" transition={SPRING} className={`rounded-[10px] border-2 bg-card p-3 shadow-card transition-colors ${selected ? "border-[#1f2126]" : "border-border"}`}>
-      <div className="flex items-center gap-3">
-        <ProductImage src={product.image_url} alt={product.name} className="size-16 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-sm font-bold leading-snug text-foreground">{product.name}</h3>
-          {product.volume_label && <p className="text-xs text-muted-foreground">{product.volume_label}</p>}
-          <p className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-sm font-extrabold tabular-nums text-foreground">{brl(price.price)}</span>
-            {price.oldPrice && <span className="text-xs font-extrabold tabular-nums text-muted-foreground line-through">{brl(price.oldPrice)}</span>}
-          </p>
-        </div>
-        <motion.button
-          type="button"
-          {...tap}
-          onClick={onToggle}
-          aria-pressed={selected}
-          aria-label={selected ? `Remover ${product.name} do combo` : `Adicionar ${product.name} ao combo`}
-          className={`flex size-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1f2126] ${selected ? "bg-[#1f2126] text-[#f2b63d]" : "bg-[#f2b63d] text-[#1f2126] shadow-[2px_2px_0px_#1f2126]"}`}
-        >
-          {selected ? <Check className="size-5" /> : <Plus className="size-5" />}
-        </motion.button>
-      </div>
-
-      {selection && (
-        <div className="mt-3 space-y-2.5 border-t border-border pt-3">
-          {temps.length > 1 && (
-            <div role="group" aria-label="Temperatura" className="grid grid-cols-2 gap-1.5 rounded-[10px] bg-muted p-1">
-              {temps.map((t) => (
-                <motion.button key={t} type="button" {...tap} onClick={() => onTemp(t)} aria-pressed={selection.temp === t} className={`flex items-center justify-center gap-1.5 rounded-[8px] px-2 py-2 text-xs font-bold ${selection.temp === t ? "border border-[#1f2126] bg-card text-foreground" : "text-muted-foreground"}`}>
-                  {t === "cold" ? <Snowflake className="size-3.5" /> : <Sun className="size-3.5" />}{t === "cold" ? "Gelada" : "Natural"}
-                </motion.button>
-              ))}
-            </div>
-          )}
-          {product.is_returnable && (
-            <div role="group" aria-label="Casco retornável" className="grid grid-cols-2 gap-1.5">
-              <motion.button type="button" {...tap} onClick={() => onBottle(true)} aria-pressed={selection.hasBottle} className={`flex items-center justify-center gap-1.5 rounded-[8px] border px-2 py-2 text-xs font-bold ${selection.hasBottle ? "border-[#1f2126] bg-[#f2b63d] text-[#1f2126]" : "border-border bg-background text-muted-foreground"}`}><Recycle className="size-3.5" />Tenho casco</motion.button>
-              <motion.button type="button" {...tap} onClick={() => onBottle(false)} aria-pressed={!selection.hasBottle} className={`rounded-[8px] border px-2 py-2 text-xs font-bold ${!selection.hasBottle ? "border-[#1f2126] bg-[#f2b63d] text-[#1f2126]" : "border-border bg-background text-muted-foreground"}`}>Sem casco <span className="font-extrabold tabular-nums">(+{brl(product.bottle_deposit_price ?? 0)})</span></motion.button>
-            </div>
-          )}
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-muted-foreground">Quantidade</span>
-            <div className="flex items-center gap-1 rounded-[10px] border border-border bg-background p-1">
-              <motion.button type="button" {...tap} onClick={() => onQty(selection.qty - 1)} aria-label={`Diminuir ${product.name}`} className="flex size-8 items-center justify-center rounded-[8px] hover:bg-accent"><Minus className="size-4" /></motion.button>
-              <span className="w-7 text-center text-sm font-extrabold tabular-nums" aria-live="polite">{selection.qty}</span>
-              <motion.button type="button" {...tap} onClick={() => onQty(selection.qty + 1)} disabled={selection.qty >= max} aria-label={`Aumentar ${product.name}`} className="flex size-8 items-center justify-center rounded-[8px] hover:bg-accent disabled:opacity-35"><Plus className="size-4" /></motion.button>
-            </div>
-          </div>
-        </div>
-      )}
-    </motion.li>
-  );
+function FlavorQty({ name, qty, onChange, disabled, price }: { name: string; qty: number; onChange: (qty: number) => void; disabled: boolean; price: number }) {
+  return <div className="flex items-center gap-2 rounded-[8px] border border-border bg-background p-2">
+    <span className="min-w-0 flex-1 text-xs font-semibold">{name}<span className="ml-1 text-muted-foreground">· {brl(price)}/un</span></span>
+    <button type="button" aria-label={`Diminuir ${name}`} disabled={qty === 0} onClick={() => onChange(qty - 1)} className="flex size-8 items-center justify-center rounded-[8px] hover:bg-accent disabled:opacity-30"><Minus className="size-4" /></button>
+    <span className="w-5 text-center text-sm font-extrabold tabular-nums" aria-live="polite">{qty}</span>
+    <button type="button" aria-label={`Aumentar ${name}`} disabled={disabled} onClick={() => onChange(qty + 1)} className="flex size-8 items-center justify-center rounded-[8px] hover:bg-accent disabled:opacity-30"><Plus className="size-4" /></button>
+  </div>;
 }
 
 function ComboBuilder() {
   const { data: products, isLoading } = useActiveProducts();
   const { data: categories } = useCategories();
-  const { add, setOpen } = useCart();
+  const { add, items: cartItems, removeCombo, setOpen } = useCart();
   const fly = useFlyToBag();
   const navigate = useNavigate();
   const reduce = useReducedMotion();
   const [stepIndex, setStepIndex] = useState(0);
-  const [chip, setChip] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Record<string, Selection>>({});
+  const [baseId, setBaseId] = useState<string | null>(null);
+  const [energyMode, setEnergyMode] = useState<"cans" | "2l" | null>(null);
+  const [energyProductId, setEnergyProductId] = useState<string | null>(null);
+  const [energyFlavors, setEnergyFlavors] = useState<Record<string, number>>({});
+  const [iceMode, setIceMode] = useState<"flavored" | "sack" | null>(null);
+  const [iceProductId, setIceProductId] = useState<string | null>(null);
+  const [iceFlavors, setIceFlavors] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
   const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
+  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
+  const step = COMBO_STEPS[stepIndex] ?? COMBO_STEPS[0];
+  const categoryById = useMemo(() => new Map((categories ?? []).map((category) => [category.id, category.slug])), [categories]);
+  const available = useMemo(() => (products ?? []).filter((product) => !isSoldOut(product) && stock(product) > 0), [products]);
+  const bases = available.filter((product) => BASE_SLUGS.includes(categoryById.get(product.category_id) ?? ""));
+  const energyCans = available.filter((product) => categoryById.get(product.category_id) === "energetico" && (normalized(product.name).includes("red bull") || normalized(product.name).includes("monster")) && product.flavor_mode === "multiple");
+  const energy2l = available.filter((product) => categoryById.get(product.category_id) === "energetico" && product.volume_label?.trim().toLowerCase() === "2l");
+  const flavoredIce = available.filter((product) => categoryById.get(product.category_id) === "gelo-e-carvao" && normalized(product.name).includes("gelo saborizado") && product.flavor_mode === "multiple");
+  const iceSacks = available.filter((product) => categoryById.get(product.category_id) === "gelo-e-carvao" && normalized(product.name).includes("gelo") && product.volume_label?.toLowerCase().includes("5kg"));
+  const base = bases.find((product) => product.id === baseId) ?? null;
+  const energyProduct = (energyMode === "cans" ? energyCans : energyMode === "2l" ? energy2l : []).find((product) => product.id === energyProductId) ?? null;
+  const iceProduct = (iceMode === "flavored" ? flavoredIce : iceMode === "sack" ? iceSacks : []).find((product) => product.id === iceProductId) ?? null;
+  const energyCount = Object.values(energyFlavors).reduce((sum, qty) => sum + qty, 0);
+  const iceCount = Object.values(iceFlavors).reduce((sum, qty) => sum + qty, 0);
+  const occupiedStock = (product: Product, temp: Temp) => cartItems.filter((item) => item.id === product.id && item.temperature === temp).reduce((sum, item) => sum + item.quantity, 0);
+  const total = (base ? defaultPrice(base) : 0) + (energyMode === "cans" ? 45 : energyMode === "2l" ? 13 : 0) + (iceMode === "flavored" ? 15 : iceMode === "sack" && iceProduct ? defaultPrice(iceProduct) : 0);
+  const complete = !!base && (!!energyProduct && (energyMode === "cans" ? energyCount === 5 : energyMode === "2l")) && (!!iceProduct && (iceMode === "flavored" ? iceCount === 5 : iceMode === "sack"));
 
-  const step = COMBO_STEPS[stepIndex];
-  const categoryIdsFor = (slugs: string[]) => new Set((categories ?? []).filter((c) => slugs.includes(c.slug)).map((c) => c.id));
-
-  const stepProducts = useMemo(() => {
-    const ids = categoryIdsFor(step.categorySlugs);
-    return (products ?? []).filter((p) => ids.has(p.category_id) && !isSoldOut(p) && availableTemps(p).length > 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products, categories, step]);
-  const stepCategories = (categories ?? []).filter((c) => step.categorySlugs.includes(c.slug) && stepProducts.some((p) => p.category_id === c.id));
-  const visible = chip ? stepProducts.filter((p) => p.category_id === chip) : stepProducts;
-
-  const lines = (products ?? []).filter((p) => selected[p.id]).map((p) => ({ product: p, ...selected[p.id] }));
-  const count = lines.reduce((sum, l) => sum + l.qty, 0);
-  const total = lines.reduce((sum, l) => sum + unitPrice(l.product, l) * l.qty, 0);
-  const baseChosen = lines.some((l) => categoryIdsFor(COMBO_STEPS[0].categorySlugs).has(l.product.category_id));
-  const missing = Math.max(0, COMBO_REWARD_MIN_ITEMS - count);
-  const progress = Math.min(100, (count / COMBO_REWARD_MIN_ITEMS) * 100);
-  const message = !baseChosen ? COMBO_COPY.emptyProgress : missing === 0 ? COMBO_REWARD_LABEL : !lines.some((l) => !categoryIdsFor(COMBO_STEPS[0].categorySlugs).has(l.product.category_id)) ? `${COMBO_COPY.needMix} — faltam ${missing} ${missing === 1 ? "item" : "itens"} para completar` : `Faltam ${missing} ${missing === 1 ? "item" : "itens"} para completar o combo`;
-
-  const goToStep = (index: number) => { setStepIndex(index); setChip(null); };
-
-  const toggle = (product: Product) => {
-    setSelected((prev) => {
-      if (prev[product.id]) {
-        const { [product.id]: _removed, ...rest } = prev;
-        return rest;
-      }
-      const next = { ...prev };
-      if (step.single) {
-        const ids = categoryIdsFor(step.categorySlugs);
-        for (const p of products ?? []) if (ids.has(p.category_id)) delete next[p.id];
-      }
-      next[product.id] = { qty: 1, temp: availableTemps(product)[0], hasBottle: true };
-      return next;
-    });
+  const chooseEnergy = (mode: "cans" | "2l", product: Product) => { setEnergyMode(mode); setEnergyProductId(product.id); setEnergyFlavors({}); };
+  const chooseIce = (mode: "flavored" | "sack", product: Product) => { setIceMode(mode); setIceProductId(product.id); setIceFlavors({}); };
+  const updateFlavor = (kind: "energy" | "ice", flavor: string, next: number) => {
+    const current = kind === "energy" ? energyFlavors : iceFlavors;
+    const product = kind === "energy" ? energyProduct : iceProduct;
+    if (!product) return;
+    const totalCount = Object.values(current).reduce((sum, qty) => sum + qty, 0);
+    const selectedTemperature = temperature(product);
+    const availableForCombo = stock(product) - occupiedStock(product, selectedTemperature);
+    if (next > (current[flavor] ?? 0) && (totalCount >= 5 || totalCount >= availableForCombo)) return;
+    const update = (prev: Record<string, number>) => { const result = { ...prev }; if (next <= 0) delete result[flavor]; else result[flavor] = next; return result; };
+    if (kind === "energy") setEnergyFlavors(update); else setIceFlavors(update);
   };
-  const patch = (product: Product, fn: (s: Selection) => Selection) => setSelected((prev) => (prev[product.id] ? { ...prev, [product.id]: fn(prev[product.id]) } : prev));
-  const setQty = (product: Product, qty: number) => {
-    if (qty < 1) { toggle(product); return; }
-    patch(product, (s) => ({ ...s, qty: Math.min(qty, stockFor(product, s.temp)) }));
-  };
-  const setTemp = (product: Product, temp: Temperature) => patch(product, (s) => ({ ...s, temp, qty: Math.max(1, Math.min(s.qty, stockFor(product, temp))) }));
 
   const submit = (event: MouseEvent<HTMLElement>) => {
-    if (!baseChosen || submitting) return;
+    if (!complete || !base || !energyProduct || !iceProduct || submitting) return;
     setSubmitting(true);
+    const group = crypto.randomUUID();
     const origin = pointFromEvent(event);
-    const failed: string[] = [];
+    const selectedItems: { product: Product; price: number; quantity: number; role: ComboRole; flavor?: string }[] = [
+      { product: base, price: defaultPrice(base), quantity: 1, role: "base" },
+      ...(energyMode === "cans"
+        ? Object.entries(energyFlavors).map(([flavor, quantity]) => ({ product: energyProduct, price: 9, quantity, role: "energy-can" as const, flavor }))
+        : [{ product: energyProduct, price: 13, quantity: 1, role: "energy-2l" as const }]),
+      ...(iceMode === "flavored"
+        ? Object.entries(iceFlavors).map(([flavor, quantity]) => ({ product: iceProduct, price: 3, quantity, role: "flavored-ice" as const, flavor }))
+        : [{ product: iceProduct, price: defaultPrice(iceProduct), quantity: 1, role: "ice-sack" as const }]),
+    ];
     let added = 0;
-    for (const line of lines) {
-      const ok = add({ id: line.product.id, name: line.product.name, price: unitPrice(line.product, line), temperature: line.temp, is_returnable: line.product.is_returnable, has_bottle: line.product.is_returnable ? line.hasBottle : true }, line.qty);
-      if (ok) added += 1; else failed.push(line.product.id);
+    let failed = false;
+    for (const item of selectedItems) {
+      const ok = add({ id: item.product.id, name: item.product.name, price: item.price, temperature: temperature(item.product), is_returnable: item.product.is_returnable, has_bottle: true, ...(item.flavor ? { flavor: item.flavor } : {}), combo_group: group, combo_role: item.role }, item.quantity);
+      if (!ok) failed = true; else added += 1;
     }
-    if (failed.length) {
-      setSelected((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => failed.includes(id))));
-      setSubmitting(false);
-      if (added === 0) return;
-      toast.warning("Alguns itens não puderam ser adicionados. Revise a seleção.");
-    }
+    if (failed) { removeCombo(group); setSubmitting(false); if (added) toast.warning("Não foi possível adicionar o combo completo. Tente novamente."); return; }
     for (let i = 0; i < Math.min(added, 5); i += 1) timers.current.push(window.setTimeout(() => fly(origin), i * 90));
-    timers.current.push(window.setTimeout(() => {
-      if (!failed.length) void navigate({ to: "/" });
-      setOpen(true);
-    }, reduce ? 0 : 720));
+    timers.current.push(window.setTimeout(() => { void navigate({ to: "/" }); setOpen(true); }, reduce ? 0 : 720));
   };
 
-  return (
-    <main className="mx-auto min-h-screen max-w-2xl pb-32">
-      <header className="border-b border-border bg-card px-5 pb-4 pt-6">
-        <Link to="/" className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Voltar à loja</Link>
-        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">{COMBO_COPY.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{COMBO_COPY.subtitle}</p>
-      </header>
+  const renderFlavorOptions = (product: Product, kind: "energy" | "ice") => {
+    const quantities = kind === "energy" ? energyFlavors : iceFlavors;
+    const count = kind === "energy" ? energyCount : iceCount;
+    const unitPrice = kind === "energy" ? 9 : 3;
+    const availableForCombo = stock(product) - occupiedStock(product, temperature(product));
+    return <div className="mt-3 space-y-2 border-t border-border pt-3"><p className="text-xs font-bold text-muted-foreground">Escolha até 5 unidades, com sabores iguais ou sortidos.</p>{product.flavors.filter((flavor) => flavor.available).map((flavor) => <FlavorQty key={flavor.name} name={flavor.name} qty={quantities[flavor.name] ?? 0} price={unitPrice} disabled={count >= 5 || count >= availableForCombo} onChange={(qty) => updateFlavor(kind, flavor.name, qty)} />)}<p className="text-right text-xs font-extrabold">{count}/5 unidades · {brl(count * unitPrice)}</p></div>;
+  };
 
-      <section aria-label="Progresso do combo" className="sticky top-0 z-20 space-y-2 border-b border-border bg-background px-5 py-3">
-        <Crate lines={lines} count={count} />
-        <div role="progressbar" aria-label="Progresso do combo" aria-valuemin={0} aria-valuemax={COMBO_REWARD_MIN_ITEMS} aria-valuenow={Math.min(count, COMBO_REWARD_MIN_ITEMS)} className="h-2.5 overflow-hidden rounded-full border border-[#1f2126] bg-card">
-          <motion.div initial={false} animate={{ width: `${progress}%` }} transition={SPRING} className="h-full bg-[#f2b63d]" />
-        </div>
-        <p className="text-xs font-bold text-foreground" aria-live="polite">{message}</p>
-      </section>
-
-      <nav aria-label="Passos" className="grid grid-cols-3 border-b border-border bg-card">
-        {COMBO_STEPS.map((s, i) => {
-          const done = i < stepIndex || (s.id === "base" && baseChosen);
-          return (
-            <button key={s.id} type="button" onClick={() => goToStep(i)} aria-current={i === stepIndex ? "step" : undefined} className={`relative flex items-center justify-center gap-2 px-2 py-3.5 text-xs font-bold ${i === stepIndex ? "text-foreground" : "text-muted-foreground"}`}>
-              <span className={`flex size-6 items-center justify-center rounded-full border-2 border-[#1f2126] text-[11px] font-extrabold tabular-nums ${done ? "bg-[#1f2126] text-[#f2b63d]" : i === stepIndex ? "bg-[#f2b63d] text-[#1f2126]" : "bg-card"}`}>{done ? <Check className="size-3.5" /> : i + 1}</span>
-              {s.tab}
-              {i === stepIndex && <motion.span layoutId="combo-step-underline" transition={SPRING} className="absolute inset-x-0 bottom-0 h-[3px] bg-[#1f2126]" />}
-            </button>
-          );
-        })}
-      </nav>
-
-      <section className="space-y-3 p-5">
-        <div>
-          <h2 className="text-lg font-extrabold text-foreground">Passo {stepIndex + 1} — {step.title}</h2>
-          <p className="text-sm text-muted-foreground">{step.hint}</p>
-        </div>
-
-        {stepCategories.length > 1 && (
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Filtrar por categoria">
-            {[{ id: null, name: "Todos" }, ...stepCategories].map((c) => (
-              <motion.button key={c.id ?? "all"} type="button" {...tap} onClick={() => setChip(c.id)} aria-pressed={chip === c.id} className={`shrink-0 rounded-full border-2 border-[#1f2126] px-3.5 py-1.5 text-xs font-bold ${chip === c.id ? "bg-[#1f2126] text-white" : "bg-card text-foreground"}`}>{c.name}</motion.button>
-            ))}
-          </div>
-        )}
-
-        {isLoading ? (
-          <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[10px]" />)}</div>
-        ) : visible.length === 0 ? (
-          <p className="rounded-[10px] border border-border bg-card px-5 py-10 text-center text-sm text-muted-foreground shadow-card">Nenhum item disponível neste passo agora.</p>
-        ) : (
-          <ul className="space-y-3">
-            {visible.map((p) => (
-              <ProductRow key={p.id} product={p} selection={selected[p.id]} onToggle={() => toggle(p)} onQty={(q) => setQty(p, q)} onTemp={(t) => setTemp(p, t)} onBottle={(b) => patch(p, (s) => ({ ...s, hasBottle: b }))} />
-            ))}
-          </ul>
-        )}
-
-        {stepIndex < COMBO_STEPS.length - 1 && (
-          <motion.button type="button" {...tap} onClick={() => { goToStep(stepIndex + 1); window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); }} className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border-2 border-[#1f2126] bg-card text-sm font-bold text-foreground">
-            Próximo: {COMBO_STEPS[stepIndex + 1].title}<ArrowRight className="size-4" />
-          </motion.button>
-        )}
-      </section>
-
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-        <motion.button
-          type="button"
-          {...tap}
-          onClick={submit}
-          disabled={!baseChosen || submitting}
-          className="mx-auto flex h-14 w-full max-w-md items-center justify-center rounded-[10px] border-2 border-[#1f2126] bg-[#f2b63d] text-base font-black text-[#1f2126] shadow-[3px_3px_0px_#1f2126] disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
-        >
-          {baseChosen ? <>{COMBO_COPY.cta}<span className="mx-2">•</span><span className="font-extrabold tabular-nums">{brl(total)}</span></> : "Escolha a base para começar"}
-        </motion.button>
-      </div>
-    </main>
-  );
+  return <main className="mx-auto min-h-screen max-w-2xl pb-28">
+    <header className="border-b border-border bg-card px-5 pb-4 pt-6"><Link to="/" className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Voltar à loja</Link><h1 className="text-2xl font-extrabold tracking-tight text-foreground">{COMBO_COPY.title}</h1><p className="mt-1 text-sm text-muted-foreground">{COMBO_COPY.subtitle}</p></header>
+    <nav aria-label="Etapas obrigatórias" className="sticky top-0 z-20 grid grid-cols-3 border-b border-border bg-card">{COMBO_STEPS.map((item, index) => { const done = index === 0 ? !!base : index === 1 ? !!energyProduct && (energyMode === "cans" ? energyCount === 5 : !!energyMode) : !!iceProduct && (iceMode === "flavored" ? iceCount === 5 : !!iceMode); return <button key={item.id} type="button" onClick={() => setStepIndex(index)} aria-current={index === stepIndex ? "step" : undefined} className={`relative flex items-center justify-center gap-2 px-1 py-3 text-[11px] font-bold sm:text-xs ${index === stepIndex ? "text-foreground" : "text-muted-foreground"}`}><span className={`flex size-6 items-center justify-center rounded-full border-2 border-[#1f2126] text-[11px] ${done ? "bg-[#1f2126] text-[#f2b63d]" : "bg-card"}`}>{done ? <Check className="size-3.5" /> : index + 1}</span>{item.tab}{index === stepIndex && <motion.span layoutId="combo-step-underline" transition={SPRING} className="absolute inset-x-0 bottom-0 h-[3px] bg-[#1f2126]" />}</button>; })}</nav>
+    <section className="space-y-3 p-5"><div><h2 className="text-lg font-extrabold text-foreground">Etapa {stepIndex + 1} — {step.title}</h2><p className="text-sm text-muted-foreground">{step.hint}</p></div>
+      {isLoading ? <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[10px]" />)}</div> : stepIndex === 0 ? bases.length === 0 ? <Empty /> : <div className="space-y-3">{bases.map((product) => <ProductCard key={product.id} product={product} selected={baseId === product.id} price={defaultPrice(product)} onSelect={() => setBaseId(baseId === product.id ? null : product.id)} />)}</div> : stepIndex === 1 ? <div className="space-y-4"><section className="space-y-3"><h3 className="text-sm font-extrabold">5 latas — Red Bull ou Monster · R$ 9,00/unidade</h3>{energyCans.length ? energyCans.map((product) => <ProductCard key={product.id} product={product} selected={energyMode === "cans" && energyProductId === product.id} price={45} onSelect={() => chooseEnergy("cans", product)}>{energyMode === "cans" && energyProductId === product.id && renderFlavorOptions(product, "energy")}</ProductCard>) : <Empty />}</section><section className="space-y-3"><h3 className="text-sm font-extrabold">1 energético de 2 litros · R$ 13,00</h3>{energy2l.length ? energy2l.map((product) => <ProductCard key={product.id} product={product} selected={energyMode === "2l" && energyProductId === product.id} price={13} onSelect={() => chooseEnergy("2l", product)} />) : <Empty />}</section></div> : <div className="space-y-4"><section className="space-y-3"><h3 className="text-sm font-extrabold">5 unidades de gelo saborizado · R$ 3,00/unidade</h3>{flavoredIce.length ? flavoredIce.map((product) => <ProductCard key={product.id} product={product} selected={iceMode === "flavored" && iceProductId === product.id} price={15} onSelect={() => chooseIce("flavored", product)}>{iceMode === "flavored" && iceProductId === product.id && renderFlavorOptions(product, "ice")}</ProductCard>) : <Empty />}</section><section className="space-y-3"><h3 className="text-sm font-extrabold">1 saco de gelo 5 kg · preço cadastrado</h3>{iceSacks.length ? iceSacks.map((product) => <ProductCard key={product.id} product={product} selected={iceMode === "sack" && iceProductId === product.id} price={defaultPrice(product)} onSelect={() => chooseIce("sack", product)} />) : <Empty />}</section></div>}
+      <div className="flex gap-2">{stepIndex > 0 && <motion.button type="button" {...tap} onClick={() => setStepIndex(stepIndex - 1)} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] border-2 border-[#1f2126] bg-card text-sm font-bold"><ArrowLeft className="size-4" />Voltar</motion.button>}{stepIndex < 2 && <motion.button type="button" {...tap} onClick={() => setStepIndex(stepIndex + 1)} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] border-2 border-[#1f2126] bg-card text-sm font-bold">Próxima etapa<ArrowRight className="size-4" /></motion.button>}</div>
+    </section>
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3"><motion.button type="button" {...tap} onClick={submit} disabled={!complete || submitting} className="mx-auto flex h-14 w-full max-w-md items-center justify-center rounded-[10px] border-2 border-[#1f2126] bg-[#f2b63d] text-base font-black text-[#1f2126] shadow-[3px_3px_0px_#1f2126] disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none">{complete ? <>{COMBO_COPY.cta}<span className="mx-2">•</span><span className="font-extrabold tabular-nums">{brl(total)}</span></> : "Complete as 3 etapas obrigatórias"}</motion.button></div>
+  </main>;
 }
+
+function Empty() { return <p className="rounded-[10px] border border-border bg-card px-5 py-8 text-center text-sm text-muted-foreground">Nenhum produto disponível para esta opção.</p>; }

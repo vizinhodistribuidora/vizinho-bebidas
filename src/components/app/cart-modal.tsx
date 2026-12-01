@@ -26,7 +26,7 @@ const complementaryCategories: Record<string, string[]> = {
 };
 
 export function CartModal() {
-  const { items, total, open, setOpen, updateQuantity, remove, clear, add } = useCart();
+  const { items, total, open, setOpen, updateQuantity, remove, removeCombo, clear, add } = useCart();
   const products = useActiveProducts();
   const categories = useCategories();
   const combos = usePublicCombos();
@@ -67,9 +67,10 @@ export function CartModal() {
               <ProductImage src={product?.image_url ?? combo?.image_url} alt={item.name} className="size-16 shrink-0" />
               <div className="min-w-0 flex-1"><h3 className="text-sm font-bold">{item.name}</h3>{product?.volume_label && <p className="text-xs text-muted-foreground">{product.volume_label}</p>}
                 {itemDetails(item) && <p className="my-1 text-[11px] text-muted-foreground">{itemDetails(item)}</p>}
+                {item.combo_group && <p className="my-1 text-[11px] font-semibold text-muted-foreground">Parte do combo montado.</p>}
                 {combo && <p className="text-[11px] text-muted-foreground">{combo.combo_items.map((part) => `${part.quantity}x ${part.product?.name ?? "Item"} (${part.temperature === "cold" ? "Gelado" : part.temperature === "ambient" ? "Natural" : "Sem temperatura"})`).join(" · ")}</p>}
                 {item.quantity > limit && products.data && combos.data && <p className="text-xs text-accent-red">Estoque alterado. Reduza a quantidade ou remova o item.</p>}
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-extrabold tabular-nums">{brl(item.price * item.quantity)}</span><div className="flex items-center gap-2"><button aria-label={`Diminuir ${item.name}`} onClick={() => updateQuantity(item, item.quantity - 1)} className="flex size-8 items-center justify-center rounded-[8px] border"><Minus className="size-3.5" /></button><span className="text-sm tabular-nums">{item.quantity}</span><button aria-label={`Aumentar ${item.name}`} disabled={!products.data || !combos.data || item.quantity >= limit} onClick={() => updateQuantity(item, item.quantity + 1)} className="flex size-8 items-center justify-center rounded-[8px] border disabled:opacity-30"><Plus className="size-3.5" /></button><button aria-label={`Remover ${item.name}`} onClick={() => remove(item)} className="flex size-8 items-center justify-center text-accent-red"><Trash2 className="size-4" /></button></div></div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-extrabold tabular-nums">{brl(item.price * item.quantity)}</span><div className="flex items-center gap-2">{!item.combo_group && <><button aria-label={`Diminuir ${item.name}`} onClick={() => updateQuantity(item, item.quantity - 1)} className="flex size-8 items-center justify-center rounded-[8px] border"><Minus className="size-3.5" /></button><span className="text-sm tabular-nums">{item.quantity}</span><button aria-label={`Aumentar ${item.name}`} disabled={!products.data || !combos.data || item.quantity >= limit} onClick={() => updateQuantity(item, item.quantity + 1)} className="flex size-8 items-center justify-center rounded-[8px] border disabled:opacity-30"><Plus className="size-3.5" /></button></>}<button aria-label={item.combo_group ? "Remover combo montado" : `Remover ${item.name}`} onClick={() => item.combo_group ? removeCombo(item.combo_group) : remove(item)} className="flex size-8 items-center justify-center text-accent-red"><Trash2 className="size-4" /></button></div></div>
               </div>
             </article>;
           })}
