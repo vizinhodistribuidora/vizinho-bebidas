@@ -13,7 +13,7 @@ export function usePublicCombos() {
           if (!supabase) throw new Error("Supabase não configurado");
           const { data, error } = await supabase
             .from("combos")
-            .select("*, combo_items(*, product:products(*))")
+            .select("*, combo_items(*, product:products(id,category_id,name,description,price,promo_price,image_url,volume_label,temperature_mode,stock_cold,stock_ambient,low_stock_alert,is_returnable,bottle_deposit_price,flavor_mode,flavors,is_active,created_at,updated_at))")
             .eq("is_active", true)
             .order("sort_order", { ascending: true })
             .order("created_at", { ascending: false });

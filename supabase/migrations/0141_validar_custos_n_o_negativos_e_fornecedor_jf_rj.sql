@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD CONSTRAINT products_cost_price_jf_check CHECK (cost_price_jf >= 0), ADD CONSTRAINT products_cost_price_rj_check CHECK (cost_price_rj >= 0), ADD CONSTRAINT products_logistics_cost_rj_check CHECK (logistics_cost_rj >= 0), ADD CONSTRAINT products_active_supplier_check CHECK (active_supplier IN ('JF', 'RJ'));

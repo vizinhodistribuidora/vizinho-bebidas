@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS cost_price_jf numeric(10,2) NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS cost_price_rj numeric(10,2) NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS logistics_cost_rj numeric(10,2) NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS active_supplier text NOT NULL DEFAULT 'JF';

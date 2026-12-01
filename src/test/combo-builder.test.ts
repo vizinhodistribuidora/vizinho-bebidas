@@ -15,7 +15,8 @@ const rolePrice = (product: Product, slug: string, role: string) => {
 const makeProduct = (overrides: Partial<Product> = {}) => ({
   id: "p", category_id: "c", name: "Produto", description: null, price: 20, promo_price: 10,
   image_url: null, volume_label: null, temperature_mode: "none" as const, stock_cold: 0, stock_ambient: 10,
-  low_stock_alert: 0, is_returnable: false, bottle_deposit_price: null, flavor_mode: "single" as const,
+  low_stock_alert: 0, is_returnable: false, bottle_deposit_price: null, cost_price_jf: 0, cost_price_rj: 0,
+  logistics_cost_rj: 0, active_supplier: "JF" as const, flavor_mode: "single" as const,
   flavors: [], is_active: true, created_at: "", updated_at: "", ...overrides,
 }) satisfies Product;
 

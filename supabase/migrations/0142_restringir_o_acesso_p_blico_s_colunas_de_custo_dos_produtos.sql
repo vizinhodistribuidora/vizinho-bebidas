@@ -1,0 +1,1 @@
+REVOKE SELECT ON TABLE public.products FROM anon; GRANT SELECT (id, category_id, name, description, price, promo_price, image_url, temperature_mode, stock_general, stock_cold, low_stock_alert, is_returnable, deposit_price, is_active, created_at, updated_at, cost_price, volume_label, stock_ambient, bottle_deposit_price, flavor_mode, flavors) ON TABLE public.products TO anon;

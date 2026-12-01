@@ -1,4 +1,5 @@
 export type TemperatureMode = "dual" | "always_cold" | "none";
+export type Supplier = "JF" | "RJ";
 
 export type Category = {
   id: string;
@@ -25,6 +26,10 @@ export type Product = {
   low_stock_alert: number;
   is_returnable: boolean;
   bottle_deposit_price: number | null;
+  cost_price_jf: number;
+  cost_price_rj: number;
+  logistics_cost_rj: number;
+  active_supplier: Supplier;
   flavor_mode: "single" | "multiple";
   flavors: { name: string; available: boolean }[];
   is_active: boolean;

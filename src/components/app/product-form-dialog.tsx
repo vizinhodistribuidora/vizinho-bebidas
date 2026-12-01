@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { Category, Product, TemperatureMode } from "@/lib/database.types";
+import type { Category, Product, Supplier, TemperatureMode } from "@/lib/database.types";
+import { brl } from "@/lib/format";
 import { productSchema, type ProductFormOutput, type ProductFormValues } from "@/lib/product-schema";
 import { useInventory } from "@/hooks/use-admin-products";
 import { toast } from "sonner";
@@ -17,7 +18,8 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void; product?: P
 const emptyForm: ProductFormValues = {
   name: "", category_id: "", description: "", price: 0, promo_price: "", image_url: "", volume_label: "",
   temperature_mode: "none", flavor_mode: "single", flavors: [], stock_cold: 0, stock_ambient: 0,
-  low_stock_alert: 5, is_returnable: false, bottle_deposit_price: "", is_active: true,
+  low_stock_alert: 5, is_returnable: false, bottle_deposit_price: "", cost_price_jf: 0, cost_price_rj: 0,
+  logistics_cost_rj: 0, active_supplier: "JF", is_active: true,
 };
 
 export function ProductFormDialog({ open, onOpenChange, product, categories }: Props) {
@@ -31,6 +33,13 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
   const mode = form.watch("temperature_mode");
   const flavorMode = form.watch("flavor_mode");
   const flavors = form.watch("flavors");
+  const regularPrice = Number(form.watch("price")) || 0;
+  const promoValue = form.watch("promo_price");
+  const promoPrice = Number(promoValue);
+  const price = promoValue !== "" && Number.isFinite(promoPrice) && promoPrice >= 0 ? promoPrice : regularPrice;
+  const costJf = Number(form.watch("cost_price_jf")) || 0;
+  const costRj = (Number(form.watch("cost_price_rj")) || 0) + (Number(form.watch("logistics_cost_rj")) || 0);
+  const activeSupplier = form.watch("active_supplier");
   const savedImageUrl = form.watch("image_url") ?? "";
   const imagePreview = useMemo(() => preview || savedImageUrl, [preview, savedImageUrl]);
 
@@ -44,6 +53,8 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
       temperature_mode: product.temperature_mode, flavor_mode: product.flavor_mode ?? "single", flavors: product.flavors ?? [],
       stock_cold: product.stock_cold, stock_ambient: product.stock_ambient, low_stock_alert: product.low_stock_alert,
       is_returnable: product.is_returnable, bottle_deposit_price: product.bottle_deposit_price ?? "", is_active: product.is_active,
+      cost_price_jf: product.cost_price_jf, cost_price_rj: product.cost_price_rj,
+      logistics_cost_rj: product.logistics_cost_rj, active_supplier: product.active_supplier,
     } : { ...emptyForm, category_id: category?.id ?? "", temperature_mode: categoryMode });
     setUseCategoryMode(!product || product.temperature_mode === categoryMode);
     setFile(undefined);
@@ -95,6 +106,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
         <label className="space-y-1 text-xs font-semibold">Preço normal (R$)<Input type="number" min="0" step="0.01" {...form.register("price", { valueAsNumber: true })} />{form.formState.errors.price && <span className="text-accent-red">{form.formState.errors.price.message}</span>}</label>
         <label className="space-y-1 text-xs font-semibold">Preço promocional (R$) <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="0.01" {...form.register("promo_price")} />{form.formState.errors.promo_price && <span className="text-accent-red">{form.formState.errors.promo_price.message}</span>}</label>
         <label className="space-y-1 text-xs font-semibold">Volume <span className="text-muted-foreground">(opcional)</span><Input {...form.register("volume_label")} placeholder="Ex: 473ml, 600ml, 2L" /></label>
+        <section className="space-y-3 rounded-[8px] border border-border p-3 sm:col-span-2"><div><p className="text-xs font-bold">Custos e Fornecedores</p><p className="text-[11px] text-muted-foreground">Informe os custos unitários para simular a margem real.</p></div><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1 text-xs font-semibold">Custo JF (R$)<Input type="number" min="0" step="0.01" {...form.register("cost_price_jf", { valueAsNumber: true })} /></label><label className="space-y-1 text-xs font-semibold">Custo RJ (R$)<Input type="number" min="0" step="0.01" {...form.register("cost_price_rj", { valueAsNumber: true })} /></label><label className="space-y-1 text-xs font-semibold">Custo de Busca RJ (R$)<Input type="number" min="0" step="0.01" {...form.register("logistics_cost_rj", { valueAsNumber: true })} /></label></div><fieldset><legend className="mb-2 text-xs font-semibold">Fornecedor Atual do Estoque</legend><div className="flex gap-2">{(["JF", "RJ"] as Supplier[]).map((supplier) => <Button key={supplier} type="button" variant={activeSupplier === supplier ? "default" : "outline"} aria-pressed={activeSupplier === supplier} onClick={() => form.setValue("active_supplier", supplier, { shouldValidate: true })}>{supplier}</Button>)}</div></fieldset><div className="grid gap-2 sm:grid-cols-2"><div className={`rounded-[8px] border p-3 ${activeSupplier === "JF" ? "border-primary bg-primary/10" : "border-border"}`}><p className="text-xs font-bold">JF {activeSupplier === "JF" && "· Selecionado"}</p><p className="mt-1 text-xs">Custo Total: {brl(costJf)}</p><p className="text-xs">Lucro: {brl(price - costJf)} ({price > 0 ? `${(((price - costJf) / price) * 100).toFixed(1)}%` : "—"})</p></div><div className={`rounded-[8px] border p-3 ${activeSupplier === "RJ" ? "border-primary bg-primary/10" : "border-border"}`}><p className="text-xs font-bold">RJ {activeSupplier === "RJ" && "· Selecionado"}</p><p className="mt-1 text-xs">Custo Total: {brl(costRj)}</p><p className="text-xs">Lucro: {brl(price - costRj)} ({price > 0 ? `${(((price - costRj) / price) * 100).toFixed(1)}%` : "—"})</p></div></div></section>
         <section className="space-y-3 rounded-[8px] border border-border p-3 sm:col-span-2"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold">Sabores do produto</p><p className="text-[11px] text-muted-foreground">Ative a seleção para bebidas com mais de um sabor.</p></div><Switch checked={flavorMode === "multiple"} aria-label="Produto possui sabores diferentes" onCheckedChange={(checked) => form.setValue("flavor_mode", checked ? "multiple" : "single", { shouldValidate: true })} /></div>{flavorMode === "multiple" && <><div className="space-y-2">{flavors.map((flavor, index) => <div key={index} className="flex items-center gap-2"><Input value={flavor.name} aria-label={`Sabor ${index + 1}`} placeholder="Nome do sabor" onChange={(event) => setFlavor(index, event.target.value)} /><Button type="button" variant="outline" size="icon" aria-label={`Remover sabor ${flavor.name || index + 1}`} onClick={() => form.setValue("flavors", flavors.filter((_, itemIndex) => itemIndex !== index), { shouldValidate: true })}><Trash2 className="size-4" /></Button></div>)}</div><Button type="button" variant="outline" size="sm" onClick={() => form.setValue("flavors", [...flavors, { name: "", available: true }])}><Plus className="size-4" />Adicionar sabor</Button>{form.formState.errors.flavors && <p className="text-xs text-accent-red">{form.formState.errors.flavors.message?.toString()}</p>}</>}</section>
         {mode === "dual" && <label className="space-y-1 text-xs font-semibold">Estoque geral <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("stock_ambient", { valueAsNumber: true })} /></label>}
         {mode !== "none" && <label className="space-y-1 text-xs font-semibold">Estoque gelado <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="1" {...form.register("stock_cold", { valueAsNumber: true })} /></label>}
