@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Package, ClipboardList, Palette, Settings, LogOut, Sparkles, Store, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Package, ClipboardList, Palette, Settings, LogOut, Sparkles, Store, ShoppingCart, ReceiptText } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { AdminLogin } from "@/components/app/admin-login";
@@ -8,6 +8,7 @@ import { InventoryList } from "@/components/app/inventory-list";
 import { AdminCombos } from "@/components/app/admin-combos";
 import { PhysicalStore } from "@/components/app/physical-store";
 import { CreditAccounts } from "@/components/app/credit-accounts";
+import { SupplierBills } from "@/components/app/supplier-bills";
 import { CashSummary } from "@/components/app/cash-summary";
 import { AdminOrders } from "@/components/app/admin-orders";
 import { useAdminSession } from "@/hooks/use-admin-session";
@@ -40,6 +41,7 @@ const tabs = [
   { v: "combos", label: "Combos", icon: Sparkles },
   { v: "loja-fisica", label: "Loja Física", icon: Store },
   { v: "fiado", label: "Fiado", icon: ShoppingCart },
+  { v: "contas", label: "Contas", icon: ReceiptText },
   { v: "curadoria", label: "Curadoria de Imagens", icon: Palette },
   { v: "config", label: "Configurações", icon: Settings },
 ] as const;
@@ -175,6 +177,7 @@ function Admin() {
           <TabsContent value="combos" className="mt-4"><AdminCombos /></TabsContent>
           <TabsContent value="loja-fisica" className="mt-4"><PhysicalStore /></TabsContent>
           <TabsContent value="fiado" className="mt-4"><CreditAccounts /></TabsContent>
+          <TabsContent value="contas" className="mt-4"><SupplierBills /></TabsContent>
           <TabsContent value="curadoria" className="mt-4">
             <p className="mb-3 text-sm text-muted-foreground">Escolha o que aparece em destaque na vitrine.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

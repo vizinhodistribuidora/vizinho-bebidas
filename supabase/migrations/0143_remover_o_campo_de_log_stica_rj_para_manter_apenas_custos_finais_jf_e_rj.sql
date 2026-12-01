@@ -1,0 +1,1 @@
+ALTER TABLE public.products DROP CONSTRAINT IF EXISTS products_logistics_cost_rj_check, DROP COLUMN IF EXISTS logistics_cost_rj;

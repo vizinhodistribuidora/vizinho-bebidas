@@ -1,0 +1,1 @@
+CREATE INDEX supplier_bills_due_date_idx ON public.supplier_bills (due_date); CREATE INDEX supplier_bills_status_idx ON public.supplier_bills (status);

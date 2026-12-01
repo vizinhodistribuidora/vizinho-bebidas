@@ -28,7 +28,6 @@ export type Product = {
   bottle_deposit_price: number | null;
   cost_price_jf: number;
   cost_price_rj: number;
-  logistics_cost_rj: number;
   active_supplier: Supplier;
   flavor_mode: "single" | "multiple";
   flavors: { name: string; available: boolean }[];
@@ -125,6 +124,17 @@ export type CreditAccount = {
   updated_at: string;
 };
 
+export type SupplierBill = {
+  id: string;
+  supplier_name: string;
+  description: string | null;
+  amount: number;
+  due_date: string;
+  status: "pending" | "paid";
+  paid_at: string | null;
+  created_at: string;
+};
+
 export type HoursMode = "auto" | "force_open" | "force_closed";
 
 export type OperatingDay = {
@@ -194,6 +204,7 @@ export type Database = {
       order_items: TableShape<OrderItem>;
       credit_accounts: TableShape<CreditAccount>;
       credit_transactions: TableShape<CreditTransaction>;
+      supplier_bills: TableShape<SupplierBill>;
       store_settings: TableShape<StoreSettings>;
       customer_favorites: TableShape<{ user_id: string; product_id: string; created_at: string }>;
     };

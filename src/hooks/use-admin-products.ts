@@ -52,7 +52,6 @@ export function useInventory() {
         bottle_deposit_price: values.bottle_deposit_price === "" || values.bottle_deposit_price === undefined ? null : Number(values.bottle_deposit_price),
         cost_price_jf: Number(values.cost_price_jf),
         cost_price_rj: Number(values.cost_price_rj),
-        logistics_cost_rj: Number(values.logistics_cost_rj),
         active_supplier: values.active_supplier,
         flavor_mode: values.flavor_mode,
         flavors: values.flavor_mode === "multiple" ? values.flavors.map((flavor) => ({ name: flavor.name.trim(), available: flavor.available })) : [],

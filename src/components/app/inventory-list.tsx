@@ -80,8 +80,8 @@ export function InventoryList() {
       const category = categoryItems.find((item) => item.id === product.category_id)!;
       const photoBusy = searchProductPhoto.isPending && searchProductPhoto.variables?.product.id === product.id;
       const flavorBusy = pending[`${product.id}-flavors`] ?? false;
-      const activeCost = product.active_supplier === "RJ" ? product.cost_price_rj + product.logistics_cost_rj : product.cost_price_jf;
-      const alternateCost = product.active_supplier === "RJ" ? product.cost_price_jf : product.cost_price_rj + product.logistics_cost_rj;
+      const activeCost = product.active_supplier === "RJ" ? product.cost_price_rj : product.cost_price_jf;
+      const alternateCost = product.active_supplier === "RJ" ? product.cost_price_jf : product.cost_price_rj;
       const salePrice = product.promo_price ?? product.price;
       const profit = salePrice - activeCost;
       const margin = salePrice > 0 ? (profit / salePrice) * 100 : 0;

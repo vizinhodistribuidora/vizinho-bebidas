@@ -23,7 +23,6 @@ export const productSchema = z.object({
   bottle_deposit_price: optionalNonNegative,
   cost_price_jf: z.coerce.number().finite().min(0, "Informe um valor igual ou maior que zero."),
   cost_price_rj: z.coerce.number().finite().min(0, "Informe um valor igual ou maior que zero."),
-  logistics_cost_rj: z.coerce.number().finite().min(0, "Informe um valor igual ou maior que zero."),
   active_supplier: z.enum(["JF", "RJ"]),
   is_active: z.boolean(),
 }).superRefine((value, context) => {

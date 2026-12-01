@@ -6,7 +6,7 @@ const valid = {
   price: 10, promo_price: "", image_url: "", volume_label: "", temperature_mode: "dual" as const,
   flavor_mode: "single" as const, flavors: [], stock_ambient: 4, stock_cold: 3, low_stock_alert: 5,
   is_returnable: false, bottle_deposit_price: "", cost_price_jf: 0, cost_price_rj: 0,
-  logistics_cost_rj: 0, active_supplier: "JF" as const, is_active: true,
+  active_supplier: "JF" as const, is_active: true,
 };
 
 describe("productSchema", () => {

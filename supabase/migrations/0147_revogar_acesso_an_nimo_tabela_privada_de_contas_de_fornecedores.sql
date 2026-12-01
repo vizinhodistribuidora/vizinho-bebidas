@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.supplier_bills FROM anon;

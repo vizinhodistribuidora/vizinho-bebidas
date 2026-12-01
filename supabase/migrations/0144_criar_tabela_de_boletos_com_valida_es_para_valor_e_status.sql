@@ -1,0 +1,1 @@
+CREATE TABLE public.supplier_bills (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), supplier_name text NOT NULL, description text, amount numeric(10,2) NOT NULL CHECK (amount > 0), due_date date NOT NULL, status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid')), paid_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
