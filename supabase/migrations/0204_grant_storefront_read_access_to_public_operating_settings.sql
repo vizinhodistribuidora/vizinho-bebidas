@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.store_settings TO anon

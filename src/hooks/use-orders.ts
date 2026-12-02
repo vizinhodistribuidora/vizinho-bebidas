@@ -159,7 +159,7 @@ async function deductStockFromItems(items: OrderItem[]) {
     if (productError) throw productError;
 
     const newStockCold = Math.max(0, (product.stock_cold ?? 0) - (item.temperature === "cold" ? item.quantity : 0));
-    const newStockAmbient = Math.max(0, (product.stock_ambient ?? 0) - (item.temperature !== "cold" && item.temperature !== "none" ? item.quantity : 0));
+    const newStockAmbient = Math.max(0, (product.stock_ambient ?? 0) - (item.temperature !== "cold" ? item.quantity : 0));
     const { error } = await supabase.from("products").update({ stock_cold: newStockCold, stock_ambient: newStockAmbient }).eq("id", item.product_id);
     if (error) throw error;
   }
@@ -177,7 +177,7 @@ async function returnStockToItems(items: OrderItem[]) {
     if (productError) throw productError;
 
     const newStockCold = (product.stock_cold ?? 0) + (item.temperature === "cold" ? item.quantity : 0);
-    const newStockAmbient = (product.stock_ambient ?? 0) + (item.temperature !== "cold" && item.temperature !== "none" ? item.quantity : 0);
+    const newStockAmbient = (product.stock_ambient ?? 0) + (item.temperature !== "cold" ? item.quantity : 0);
     const { error } = await supabase.from("products").update({ stock_cold: newStockCold, stock_ambient: newStockAmbient }).eq("id", item.product_id);
     if (error) throw error;
   }

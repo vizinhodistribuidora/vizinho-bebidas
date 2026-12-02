@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.store_settings FROM anon, authenticated

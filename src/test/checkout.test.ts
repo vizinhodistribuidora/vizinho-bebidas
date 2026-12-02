@@ -31,6 +31,17 @@ describe("Checkout sem login", () => {
     const item: CartItem = { id: "p", name: "Bebida", price: 5, quantity: 2, temperature: "cold", has_bottle: true, is_returnable: true };
     expect(itemLimit(item, [item, { ...item, has_bottle: false, quantity: 3 }], [product], [])).toBe(2);
   });
+  it("bloqueia combos sem componentes de estoque conhecidos", () => {
+    const comboItem: CartItem = { id: "combo", name: "Combo", price: 80, quantity: 1, temperature: "none", has_bottle: true, is_returnable: false };
+    const combo = { id: "combo", is_active: true, combo_items: [] } as unknown as import("@/hooks/use-public-combos").PublicCombo;
+    expect(itemLimit(comboItem, [], [], [combo])).toBe(0);
+  });
+  it("limita o combo ao estoque de seus componentes", () => {
+    const product = { id: "p", stock_cold: 4, stock_ambient: 0 } as Product;
+    const comboItem: CartItem = { id: "combo", name: "Combo", price: 80, quantity: 1, temperature: "none", has_bottle: true, is_returnable: false };
+    const combo = { id: "combo", is_active: true, combo_items: [{ product_id: "p", quantity: 2, temperature: "cold" }] } as unknown as import("@/hooks/use-public-combos").PublicCombo;
+    expect(itemLimit(comboItem, [], [product], [combo])).toBe(2);
+  });
   it("considera o turno do dia anterior na madrugada", () => {
     const hours = [{ day: 5, label: "Sexta", is_open: true, open_time: "18:00", close_time: "02:00" }, { day: 6, label: "Sábado", is_open: false, open_time: "18:00", close_time: "23:00" }];
     expect(isStoreOpen("auto", hours, new Date("2026-11-28T04:00:00Z")).isOpen).toBe(true);

@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { Check, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -15,6 +15,11 @@ export function OfferProductModal({ offer, onClose }: { offer: CatalogOffer | nu
   const fly = useFlyToBag();
   const [energy, setEnergy] = useState("");
   const [ice, setIce] = useState("");
+
+  useEffect(() => {
+    setEnergy("");
+    setIce("");
+  }, [offer?.id]);
 
   const handleClose = (open: boolean) => {
     if (open) return;
