@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.catalogo_publico TO anon, authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.catalogo_publico TO service_role;

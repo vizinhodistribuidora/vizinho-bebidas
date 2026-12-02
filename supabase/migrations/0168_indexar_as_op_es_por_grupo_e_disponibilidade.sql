@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS opcoes_personalizacao_grupo_ativo_idx ON public.opcoes_personalizacao (grupo, ativo);

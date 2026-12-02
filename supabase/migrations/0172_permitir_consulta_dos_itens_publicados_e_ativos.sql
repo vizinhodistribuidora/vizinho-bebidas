@@ -1,0 +1,1 @@
+CREATE POLICY catalogo_publico_read ON public.catalogo_publico FOR SELECT TO anon, authenticated USING (ativo = true);

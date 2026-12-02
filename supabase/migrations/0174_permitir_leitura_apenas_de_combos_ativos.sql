@@ -1,0 +1,1 @@
+CREATE POLICY combos_copoes_ativos_public_read ON public.combos_copoes FOR SELECT TO anon, authenticated USING (ativo = true);

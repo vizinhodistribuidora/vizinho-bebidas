@@ -1,0 +1,1 @@
+DROP TRIGGER IF EXISTS produtos_sync_product ON public.produtos; CREATE TRIGGER produtos_sync_product AFTER INSERT OR UPDATE OF product_id,nome,preco_venda,preco_dinheiro,custo_rj,custo_jf,composicao_texto,ativo ON public.produtos FOR EACH ROW EXECUTE FUNCTION public.publicar_catalogo_produtos();

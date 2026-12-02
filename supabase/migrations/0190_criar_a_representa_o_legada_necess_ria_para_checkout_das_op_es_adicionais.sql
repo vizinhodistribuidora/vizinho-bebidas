@@ -1,0 +1,1 @@
+CREATE TRIGGER combos_copoes_create_checkout AFTER INSERT OR UPDATE OF tipo_item,ativo,nome,preco_venda,composicao_texto,ordem,produto_key,subcategoria ON public.combos_copoes FOR EACH ROW EXECUTE FUNCTION public.criar_checkout_copao();

@@ -1,0 +1,1 @@
+ALTER TABLE public.opcoes_personalizacao ENABLE ROW LEVEL SECURITY;

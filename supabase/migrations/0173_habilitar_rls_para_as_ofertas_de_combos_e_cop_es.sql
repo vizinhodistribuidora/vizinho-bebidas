@@ -1,0 +1,1 @@
+ALTER TABLE public.combos_copoes ENABLE ROW LEVEL SECURITY;

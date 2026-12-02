@@ -1,0 +1,1 @@
+ALTER TABLE public.catalogo_publico ENABLE ROW LEVEL SECURITY;

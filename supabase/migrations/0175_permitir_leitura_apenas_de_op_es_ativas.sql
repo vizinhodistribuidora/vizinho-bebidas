@@ -1,0 +1,1 @@
+CREATE POLICY opcoes_ativas_public_read ON public.opcoes_personalizacao FOR SELECT TO anon, authenticated USING (ativo = true);

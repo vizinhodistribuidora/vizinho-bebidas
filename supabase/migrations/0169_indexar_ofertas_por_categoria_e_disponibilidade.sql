@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS combos_copoes_categoria_ativo_idx ON public.combos_copoes (categoria, ativo);

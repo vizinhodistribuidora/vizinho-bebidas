@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.combos_copoes TO anon, authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.combos_copoes TO service_role;

@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.validar_preco_cartao_cigarros() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$ BEGIN IF NEW.categoria='Cigarro' AND NEW.acrescimo_cartao>0 THEN UPDATE public.products SET price=NEW.preco_dinheiro,updated_at=now() WHERE id=NEW.product_id; END IF; RETURN NEW; END; $$;

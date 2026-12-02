@@ -1,0 +1,1 @@
+DROP TABLE public.catalogo_publico;

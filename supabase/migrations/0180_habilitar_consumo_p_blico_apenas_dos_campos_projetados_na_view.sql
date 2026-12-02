@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.catalogo_publico TO anon, authenticated;

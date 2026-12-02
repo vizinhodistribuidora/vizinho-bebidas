@@ -22,7 +22,7 @@ export const useActiveProducts = () => {
     queryKey: ["public-products"],
     queryFn: async (): Promise<Product[]> => {
       if (!supabase) throw new Error("Supabase não configurado");
-      const { data, error } = await supabase.from("products").select("id,category_id,name,description,price,promo_price,image_url,volume_label,temperature_mode,stock_cold,stock_ambient,low_stock_alert,is_returnable,bottle_deposit_price,flavor_mode,flavors,is_active,created_at,updated_at").eq("is_active", true);
+      const { data, error } = await supabase.from("products").select("id,category_id,name,description,price,promo_price,card_surcharge,image_url,volume_label,temperature_mode,stock_cold,stock_ambient,low_stock_alert,is_returnable,bottle_deposit_price,flavor_mode,flavors,is_active,created_at,updated_at").eq("is_active", true);
       if (error) throw error;
       return (data ?? []) as unknown as Product[];
     },

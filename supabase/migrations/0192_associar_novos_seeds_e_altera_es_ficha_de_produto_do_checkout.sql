@@ -1,0 +1,1 @@
+DROP TRIGGER IF EXISTS produtos_create_public_product ON public.produtos; CREATE TRIGGER produtos_create_public_product BEFORE INSERT OR UPDATE OF nome,categoria,preco_dinheiro,preco_venda,custo_rj,custo_jf,composicao_texto,ativo ON public.produtos FOR EACH ROW EXECUTE FUNCTION public.handle_catalog_insert();

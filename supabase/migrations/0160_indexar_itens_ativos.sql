@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS produtos_ativo_idx ON public.produtos (ativo);

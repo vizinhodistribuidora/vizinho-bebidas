@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS card_surcharge numeric(10,2) NOT NULL DEFAULT 0 CHECK (card_surcharge >= 0);

@@ -1,0 +1,1 @@
+ALTER TABLE public.combos_copoes ADD COLUMN IF NOT EXISTS combo_id uuid REFERENCES public.combos(id) ON DELETE SET NULL;

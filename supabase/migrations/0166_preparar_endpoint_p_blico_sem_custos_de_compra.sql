@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS public.catalogo_publico (id uuid, catalog_key text, nome text, categoria text, subcategoria text, tipo_item text, preco_venda numeric(10,2), preco_dinheiro numeric(10,2), acrescimo_cartao numeric(10,2), composicao_texto text, ativo boolean);

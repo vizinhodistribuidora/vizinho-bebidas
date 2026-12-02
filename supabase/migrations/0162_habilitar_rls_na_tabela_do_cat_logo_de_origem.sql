@@ -1,0 +1,1 @@
+ALTER TABLE public.produtos ENABLE ROW LEVEL SECURITY;

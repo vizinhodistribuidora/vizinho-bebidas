@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CombosRouteImport } from './routes/combos'
+import { Route as CopaoRouteImport } from './routes/copao'
 import { Route as CurtidosRouteImport } from './routes/curtidos'
 import { Route as MontarComboRouteImport } from './routes/montar-combo'
 import { Route as NovidadesRouteImport } from './routes/novidades'
@@ -36,6 +37,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const CombosRoute = CombosRouteImport.update({
   id: '/combos',
   path: '/combos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CopaoRoute = CopaoRouteImport.update({
+  id: '/copao',
+  path: '/copao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CurtidosRoute = CurtidosRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/combos': typeof CombosRoute
+  '/copao': typeof CopaoRoute
   '/curtidos': typeof CurtidosRoute
   '/montar-combo': typeof MontarComboRoute
   '/novidades': typeof NovidadesRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/combos': typeof CombosRoute
+  '/copao': typeof CopaoRoute
   '/curtidos': typeof CurtidosRoute
   '/montar-combo': typeof MontarComboRoute
   '/novidades': typeof NovidadesRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
   '/combos': typeof CombosRoute
+  '/copao': typeof CopaoRoute
   '/curtidos': typeof CurtidosRoute
   '/montar-combo': typeof MontarComboRoute
   '/novidades': typeof NovidadesRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/checkout'
     | '/combos'
+    | '/copao'
     | '/curtidos'
     | '/montar-combo'
     | '/novidades'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/checkout'
     | '/combos'
+    | '/copao'
     | '/curtidos'
     | '/montar-combo'
     | '/novidades'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/checkout'
     | '/combos'
+    | '/copao'
     | '/curtidos'
     | '/montar-combo'
     | '/novidades'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   CheckoutRoute: typeof CheckoutRoute
   CombosRoute: typeof CombosRoute
+  CopaoRoute: typeof CopaoRoute
   CurtidosRoute: typeof CurtidosRoute
   MontarComboRoute: typeof MontarComboRoute
   NovidadesRoute: typeof NovidadesRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/combos'
       fullPath: '/combos'
       preLoaderRoute: typeof CombosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/copao': {
+      id: '/copao'
+      path: '/copao'
+      fullPath: '/copao'
+      preLoaderRoute: typeof CopaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/curtidos': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   CheckoutRoute: CheckoutRoute,
   CombosRoute: CombosRoute,
+  CopaoRoute: CopaoRoute,
   CurtidosRoute: CurtidosRoute,
   MontarComboRoute: MontarComboRoute,
   NovidadesRoute: NovidadesRoute,

@@ -1,0 +1,1 @@
+CREATE POLICY produtos_ativos_public_read ON public.produtos FOR SELECT TO anon USING (ativo = true);

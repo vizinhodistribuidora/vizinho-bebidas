@@ -1,0 +1,1 @@
+CREATE TRIGGER combos_copoes_sync_combo AFTER INSERT OR UPDATE OF tipo_item,ativo,nome,preco_venda,composicao_texto,ordem ON public.combos_copoes FOR EACH ROW EXECUTE FUNCTION public.sincronizar_ofertas_combo_copao();

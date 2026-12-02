@@ -1,0 +1,1 @@
+DROP TRIGGER IF EXISTS produtos_card_price ON public.produtos; CREATE TRIGGER produtos_card_price AFTER INSERT OR UPDATE OF product_id,preco_dinheiro,acrescimo_cartao,categoria ON public.produtos FOR EACH ROW EXECUTE FUNCTION public.validar_preco_cartao_cigarros();

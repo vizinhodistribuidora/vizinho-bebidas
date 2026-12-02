@@ -1,0 +1,1 @@
+CREATE VIEW public.catalogo_publico WITH (security_invoker=true) AS SELECT id,catalog_key,product_id,nome,categoria,subcategoria,tipo_item,preco_venda,preco_dinheiro,acrescimo_cartao,composicao_texto,ativo FROM public.produtos WHERE ativo=true;

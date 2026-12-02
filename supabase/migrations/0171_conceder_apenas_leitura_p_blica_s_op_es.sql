@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.opcoes_personalizacao TO anon, authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.opcoes_personalizacao TO service_role;
