@@ -66,6 +66,7 @@ export function CartModal() {
             return <article key={cartKey(item)} className="flex gap-3 rounded-[10px] border bg-card p-3 shadow-card">
               <ProductImage src={product?.image_url ?? combo?.image_url} alt={item.name} className="size-16 shrink-0" />
               <div className="min-w-0 flex-1"><h3 className="text-sm font-bold">{item.name}</h3>{product?.volume_label && <p className="text-xs text-muted-foreground">{product.volume_label}</p>}
+                {item.offer_choice && <p className="my-1 text-[11px] font-semibold text-muted-foreground">Opções: {item.offer_choice}</p>}
                 {itemDetails(item) && <p className="my-1 text-[11px] text-muted-foreground">{itemDetails(item)}</p>}
                 {item.combo_group && <p className="my-1 text-[11px] font-semibold text-muted-foreground">Parte do combo montado.</p>}
                 {combo && <p className="text-[11px] text-muted-foreground">{combo.combo_items.map((part) => `${part.quantity}x ${part.product?.name ?? "Item"} (${part.temperature === "cold" ? "Gelado" : part.temperature === "ambient" ? "Natural" : "Sem temperatura"})`).join(" · ")}</p>}

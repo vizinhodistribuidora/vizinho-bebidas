@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from "framer-motion";
-import { ChevronRight, Heart, History, Layers, Lock, PartyPopper, Sparkles, User, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronRight, GlassWater, Heart, History, Layers, Lock, PartyPopper, Sparkles, User, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useActiveProducts } from "@/hooks/use-public-products";
@@ -21,6 +21,7 @@ const container = { hidden: {}, show: { transition: { staggerChildren: 0.06, del
 const rise = { hidden: { opacity: 0, x: -18 }, show: { opacity: 1, x: 0, transition: SPRING } };
 
 const links = [
+  { to: "/copao", label: "Copão", icon: GlassWater },
   { to: "/combos", label: "Combos Prontos", icon: Layers },
   { to: "/novidades", label: "Novidades", icon: Sparkles },
 ] as const;

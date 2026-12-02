@@ -5,9 +5,9 @@ import { useActiveProducts } from "@/hooks/use-public-products";
 import { usePublicCombos } from "@/hooks/use-public-combos";
 import { cartKey, itemLimit } from "@/lib/cart";
 
-const itemSchema = z.object({ id: z.string().uuid(), name: z.string(), price: z.number().nonnegative(), quantity: z.number().int().positive().max(100), temperature: z.enum(["cold", "ambient", "none"]), is_returnable: z.boolean(), has_bottle: z.boolean(), flavor: z.string().optional(), combo_group: z.string().uuid().optional(), combo_role: z.enum(["base", "energy-can", "energy-2l", "flavored-ice", "ice-sack"]).optional() });
+const itemSchema = z.object({ id: z.string().uuid(), name: z.string(), price: z.number().nonnegative(), quantity: z.number().int().positive().max(100), temperature: z.enum(["cold", "ambient", "none"]), is_returnable: z.boolean(), has_bottle: z.boolean(), flavor: z.string().optional(), combo_group: z.string().uuid().optional(), combo_role: z.enum(["base", "energy-can", "energy-2l", "flavored-ice", "ice-sack"]).optional(), offer_choice: z.string().max(200).optional() });
 export type CartItem = z.infer<typeof itemSchema>;
-type CartItemInput = Pick<CartItem, "id" | "name" | "price"> & Partial<Pick<CartItem, "temperature" | "is_returnable" | "has_bottle" | "flavor" | "combo_group" | "combo_role">>;
+type CartItemInput = Pick<CartItem, "id" | "name" | "price"> & Partial<Pick<CartItem, "temperature" | "is_returnable" | "has_bottle" | "flavor" | "combo_group" | "combo_role" | "offer_choice">>;
 type CartCtx = {
   items: CartItem[]; count: number; total: number; ready: boolean; open: boolean;
   setOpen: (open: boolean) => void;

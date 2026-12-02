@@ -87,7 +87,7 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen: () 
               Promo
             </span>
           )}
-          {(product.card_surcharge ?? 0) > 0 && <span className="inline-flex items-center rounded-[6px] border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-foreground">+R$ 1 no cartão</span>}
+          {(product.card_surcharge ?? 0) > 0 && <span className="inline-flex items-center rounded-[6px] border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-foreground">+{brl(product.card_surcharge)} no cartão</span>}
         </div>
         <h3 className="line-clamp-2 text-sm font-bold leading-snug text-foreground">{product.name}</h3>
         {product.volume_label && (

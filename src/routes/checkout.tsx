@@ -115,7 +115,8 @@ function CheckoutForm() {
         p_customer: { name: submitted.name, whatsapp: submitted.whatsapp.replace(/\D/g, ""), device_id: profile.deviceId },
         p_address: submitted.delivery === "delivery" && address ? { ...address } : null,
         p_delivery_method: submitted.delivery, p_payment_method: submitted.payment,
-        p_cash_change_for: change, p_note: submitted.note.trim() || null,
+        p_cash_change_for: change,
+        p_note: [submitted.note.trim(), ...items.filter((item) => item.offer_choice).map((item) => `${item.name}: ${item.offer_choice}`)].filter(Boolean).join(" | ").slice(0, 500) || null,
         p_items: items.map((item) => ({ product_id: item.id, quantity: item.quantity, unit_price: item.price, temperature: item.temperature, has_bottle: item.has_bottle, flavor: item.flavor ?? null, combo_group: item.combo_group ?? null, combo_role: item.combo_role ?? null })),
       };
       const fingerprint = JSON.stringify(payload);

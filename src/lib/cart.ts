@@ -3,7 +3,7 @@ import type { Product } from "./database.types";
 import type { PublicCombo } from "@/hooks/use-public-combos";
 import { brl } from "./format";
 
-export const cartKey = (item: Pick<CartItem, "id" | "temperature" | "has_bottle"> & Partial<Pick<CartItem, "flavor" | "combo_group" | "combo_role">>) => `${item.id}:${item.temperature}:${item.has_bottle}:${item.flavor ?? ""}:${item.combo_group ?? ""}:${item.combo_role ?? ""}`;
+export const cartKey = (item: Pick<CartItem, "id" | "temperature" | "has_bottle"> & Partial<Pick<CartItem, "flavor" | "combo_group" | "combo_role" | "offer_choice">>) => `${item.id}:${item.temperature}:${item.has_bottle}:${item.flavor ?? ""}:${item.combo_group ?? ""}:${item.combo_role ?? ""}:${item.offer_choice ?? ""}`;
 
 export function requirements(item: CartItem, products: Product[], combos: PublicCombo[]) {
   const product = products.find((p) => p.id === item.id);
@@ -13,7 +13,8 @@ export function requirements(item: CartItem, products: Product[], combos: Public
 
 export function itemLimit(item: CartItem, items: CartItem[], products: Product[], combos: PublicCombo[]) {
   const parts = requirements(item, products, combos);
-  if (!parts.length || parts.some((part) => !part.product)) return 0;
+  if (!parts.length) return combos.some((combo) => combo.id === item.id && combo.is_active) ? 100 : 0;
+  if (parts.some((part) => !part.product)) return 0;
   const grouped = new Map<string, { stock: number; quantity: number }>();
   for (const part of parts) {
     const key = `${part.product!.id}:${part.temperature}`;
@@ -34,7 +35,7 @@ export function itemLimit(item: CartItem, items: CartItem[], products: Product[]
 }
 
 export function itemDetails(item: CartItem) {
-  return [item.flavor ? `Sabor: ${item.flavor}` : "", item.temperature === "cold" ? "Gelada" : item.temperature === "ambient" ? "Natural" : "", item.is_returnable ? item.has_bottle ? "Tenho casco para troca" : "Casco incluído no preço" : ""].filter(Boolean).join(" · ");
+  return [item.offer_choice, item.flavor ? `Sabor: ${item.flavor}` : "", item.temperature === "cold" ? "Gelada" : item.temperature === "ambient" ? "Natural" : "", item.is_returnable ? item.has_bottle ? "Tenho casco para troca" : "Casco incluído no preço" : ""].filter(Boolean).join(" · ");
 }
 
 export function cartSummary(items: CartItem[]) {
