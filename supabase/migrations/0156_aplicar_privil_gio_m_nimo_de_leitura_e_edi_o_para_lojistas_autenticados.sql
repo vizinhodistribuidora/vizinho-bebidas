@@ -1,0 +1,1 @@
+GRANT SELECT, UPDATE ON TABLE public.markup_settings TO authenticated;

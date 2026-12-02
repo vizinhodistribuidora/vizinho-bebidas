@@ -135,6 +135,16 @@ export type SupplierBill = {
   created_at: string;
 };
 
+export type MarkupSettings = {
+  id: string;
+  monthly_fixed_costs: number;
+  rj_trip_extra_cost: number;
+  average_monthly_revenue: number;
+  average_card_fee_percent: number;
+  net_profit_target_percent: number;
+  updated_at: string;
+};
+
 export type HoursMode = "auto" | "force_open" | "force_closed";
 
 export type OperatingDay = {
@@ -205,6 +215,7 @@ export type Database = {
       credit_accounts: TableShape<CreditAccount>;
       credit_transactions: TableShape<CreditTransaction>;
       supplier_bills: TableShape<SupplierBill>;
+      markup_settings: TableShape<MarkupSettings>;
       store_settings: TableShape<StoreSettings>;
       customer_favorites: TableShape<{ user_id: string; product_id: string; created_at: string }>;
     };

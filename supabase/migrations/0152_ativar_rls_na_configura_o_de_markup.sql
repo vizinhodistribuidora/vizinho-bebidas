@@ -1,0 +1,1 @@
+ALTER TABLE public.markup_settings ENABLE ROW LEVEL SECURITY;
