@@ -7,11 +7,13 @@ import { ProductImage } from "@/components/app/product-image";
 import { useCart } from "@/components/app/cart-context";
 import { pointFromEvent, useFlyToBag } from "@/components/app/fly-to-bag";
 import { COMBO_COPY, COMBO_STEPS } from "@/data/combo-builder";
+import { getComboBases } from "@/lib/combo-base-catalog";
 import { useActiveProducts, useCategories } from "@/hooks/use-public-products";
+import { usePublicOffers } from "@/hooks/use-public-offers";
 import type { Product } from "@/lib/database.types";
 import { brl } from "@/lib/format";
 import { SPRING, tap } from "@/lib/motion";
-import { isSoldOut } from "@/lib/product-utils";
+import { getAvailableStock } from "@/lib/product-utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/montar-combo")({
@@ -31,9 +33,8 @@ export const Route = createFileRoute("/montar-combo")({
 
 type Temp = "cold" | "ambient" | "none";
 type ComboRole = "base" | "energy-can" | "energy-2l" | "flavored-ice" | "ice-sack";
-const BASE_SLUGS = ["whisky", "vodka", "gin", "licor"];
-const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const stock = (product: Product) => product.temperature_mode === "dual" ? product.stock_cold > 0 ? product.stock_cold : product.stock_ambient : product.temperature_mode === "always_cold" ? product.stock_cold : product.stock_ambient;
+const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const stock = getAvailableStock;
 const temperature = (product: Product): Temp => product.temperature_mode === "always_cold" ? "cold" : product.temperature_mode === "dual" ? product.stock_cold > 0 ? "cold" : "ambient" : "none";
 const defaultPrice = (product: Product) => product.price;
 
@@ -66,6 +67,7 @@ function FlavorQty({ name, qty, onChange, disabled, price }: { name: string; qty
 function ComboBuilder() {
   const { data: products, isLoading } = useActiveProducts();
   const { data: categories } = useCategories();
+  const { data: offers } = usePublicOffers();
   const { add, items: cartItems, removeCombo, setOpen } = useCart();
   const fly = useFlyToBag();
   const navigate = useNavigate();
@@ -81,21 +83,29 @@ function ComboBuilder() {
   const [submitting, setSubmitting] = useState(false);
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
+
   const step = COMBO_STEPS[stepIndex] ?? COMBO_STEPS[0];
   const categoryById = useMemo(() => new Map((categories ?? []).map((category) => [category.id, category.slug])), [categories]);
-  const available = useMemo(() => (products ?? []).filter((product) => !isSoldOut(product) && stock(product) > 0), [products]);
-  const bases = available.filter((product) => BASE_SLUGS.includes(categoryById.get(product.category_id) ?? ""));
-  const energyCans = available.filter((product) => categoryById.get(product.category_id) === "energetico" && (normalized(product.name).includes("red bull") || normalized(product.name).includes("monster")) && product.flavor_mode === "multiple");
+  const categoryNames = useMemo(() => new Map((categories ?? []).map((category) => [category.id, category.name])), [categories]);
+  const available = useMemo(() => (products ?? []).filter((product) => stock(product) > 0), [products]);
+  const bases = useMemo(() => getComboBases(products ?? [], categoryNames), [products, categoryNames]);
+  const base = bases.find((product) => product.id === baseId) ?? null;
+  const comboOffers = offers ?? [];
+  const fixedComboFor = (product: Product, mode: "cans" | "2l") => comboOffers.find((offer) => {
+    if (offer.tipo_item !== "combo" || (mode === "cans" ? offer.subcategoria !== "Red Bull / Monster" : offer.subcategoria !== "Bally 2L")) return false;
+    return normalized(offer.nome.split(" — Combo ")[0] ?? "") === normalized(product.name);
+  });
+  const fixedComboOffer = base && energyMode ? fixedComboFor(base, energyMode) : undefined;
+  const energyCans = available.filter((product) => categoryById.get(product.category_id) === "energetico" && (normalized(product.name).includes("red bull") || normalized(product.name).includes("monster")));
   const energy2l = available.filter((product) => categoryById.get(product.category_id) === "energetico" && product.volume_label?.trim().toLowerCase() === "2l");
   const flavoredIce = available.filter((product) => categoryById.get(product.category_id) === "gelo-e-carvao" && normalized(product.name).includes("gelo saborizado") && product.flavor_mode === "multiple");
   const iceSacks = available.filter((product) => categoryById.get(product.category_id) === "gelo-e-carvao" && normalized(product.name).includes("gelo") && product.volume_label?.toLowerCase().includes("5kg"));
-  const base = bases.find((product) => product.id === baseId) ?? null;
   const energyProduct = (energyMode === "cans" ? energyCans : energyMode === "2l" ? energy2l : []).find((product) => product.id === energyProductId) ?? null;
   const iceProduct = (iceMode === "flavored" ? flavoredIce : iceMode === "sack" ? iceSacks : []).find((product) => product.id === iceProductId) ?? null;
   const energyCount = Object.values(energyFlavors).reduce((sum, qty) => sum + qty, 0);
   const iceCount = Object.values(iceFlavors).reduce((sum, qty) => sum + qty, 0);
   const occupiedStock = (product: Product, temp: Temp) => cartItems.filter((item) => item.id === product.id && item.temperature === temp).reduce((sum, item) => sum + item.quantity, 0);
-  const total = (base ? defaultPrice(base) : 0) + (energyMode === "cans" ? 45 : energyMode === "2l" ? 13 : 0) + (iceMode === "flavored" ? 15 : iceMode === "sack" && iceProduct ? defaultPrice(iceProduct) : 0);
+  const total = fixedComboOffer ? Number(fixedComboOffer.preco_venda) : (base ? defaultPrice(base) : 0) + (energyMode === "cans" ? 45 : energyMode === "2l" ? 13 : 0) + (iceMode === "flavored" ? 15 : iceMode === "sack" && iceProduct ? defaultPrice(iceProduct) : 0);
   const complete = !!base && (!!energyProduct && (energyMode === "cans" ? energyCount === 5 : energyMode === "2l")) && (!!iceProduct && (iceMode === "flavored" ? iceCount === 5 : iceMode === "sack"));
 
   const chooseEnergy = (mode: "cans" | "2l", product: Product) => { setEnergyMode(mode); setEnergyProductId(product.id); setEnergyFlavors({}); };
@@ -117,6 +127,16 @@ function ComboBuilder() {
     setSubmitting(true);
     const group = crypto.randomUUID();
     const origin = pointFromEvent(event);
+    if (fixedComboOffer?.combo_id) {
+      const selectedEnergy = energyMode === "cans" ? `${energyProduct.name} — 5 latas` : `${energyProduct.name} 2L`;
+      const selectedIce = iceMode === "flavored" ? `5 gelos saborizados (${Object.entries(iceFlavors).map(([flavor, qty]) => `${qty} ${flavor}`).join(", ")})` : `1 saco de gelo 5 kg (${iceProduct.name})`;
+      const ok = add({ id: fixedComboOffer.combo_id, name: fixedComboOffer.nome, price: Number(fixedComboOffer.preco_venda), offer_choice: `${selectedEnergy} + ${selectedIce}` });
+      if (!ok) { setSubmitting(false); return; }
+      fly(origin);
+      timers.current.push(window.setTimeout(() => { void navigate({ to: "/" }); setOpen(true); }, reduce ? 0 : 720));
+      return;
+    }
+
     const selectedItems: { product: Product; price: number; quantity: number; role: ComboRole; flavor?: string }[] = [
       { product: base, price: defaultPrice(base), quantity: 1, role: "base" },
       ...(energyMode === "cans"
@@ -130,10 +150,10 @@ function ComboBuilder() {
     let failed = false;
     for (const item of selectedItems) {
       const ok = add({ id: item.product.id, name: item.product.name, price: item.price, temperature: temperature(item.product), is_returnable: item.product.is_returnable, has_bottle: true, ...(item.flavor ? { flavor: item.flavor } : {}), combo_group: group, combo_role: item.role }, item.quantity);
-      if (!ok) failed = true; else added += 1;
+      if (ok) added += 1; else failed = true;
     }
     if (failed) { removeCombo(group); setSubmitting(false); if (added) toast.warning("Não foi possível adicionar o combo completo. Tente novamente."); return; }
-    for (let i = 0; i < Math.min(added, 5); i += 1) timers.current.push(window.setTimeout(() => fly(origin), i * 90));
+    for (let index = 0; index < Math.min(added, 5); index += 1) timers.current.push(window.setTimeout(() => fly(origin), index * 90));
     timers.current.push(window.setTimeout(() => { void navigate({ to: "/" }); setOpen(true); }, reduce ? 0 : 720));
   };
 
@@ -149,7 +169,7 @@ function ComboBuilder() {
     <header className="border-b border-border bg-card px-5 pb-4 pt-6"><Link to="/" className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Voltar à loja</Link><h1 className="text-2xl font-extrabold tracking-tight text-foreground">{COMBO_COPY.title}</h1><p className="mt-1 text-sm text-muted-foreground">{COMBO_COPY.subtitle}</p></header>
     <nav aria-label="Etapas obrigatórias" className="sticky top-0 z-20 grid grid-cols-3 border-b border-border bg-card">{COMBO_STEPS.map((item, index) => { const done = index === 0 ? !!base : index === 1 ? !!energyProduct && (energyMode === "cans" ? energyCount === 5 : !!energyMode) : !!iceProduct && (iceMode === "flavored" ? iceCount === 5 : !!iceMode); return <button key={item.id} type="button" onClick={() => setStepIndex(index)} aria-current={index === stepIndex ? "step" : undefined} className={`relative flex items-center justify-center gap-2 px-1 py-3 text-[11px] font-bold sm:text-xs ${index === stepIndex ? "text-foreground" : "text-muted-foreground"}`}><span className={`flex size-6 items-center justify-center rounded-full border-2 border-[#1f2126] text-[11px] ${done ? "bg-[#1f2126] text-[#f2b63d]" : "bg-card"}`}>{done ? <Check className="size-3.5" /> : index + 1}</span>{item.tab}{index === stepIndex && <motion.span layoutId="combo-step-underline" transition={SPRING} className="absolute inset-x-0 bottom-0 h-[3px] bg-[#1f2126]" />}</button>; })}</nav>
     <section className="space-y-3 p-5"><div><h2 className="text-lg font-extrabold text-foreground">Etapa {stepIndex + 1} — {step.title}</h2><p className="text-sm text-muted-foreground">{step.hint}</p></div>
-      {isLoading ? <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[10px]" />)}</div> : stepIndex === 0 ? bases.length === 0 ? <Empty /> : <div className="space-y-3">{bases.map((product) => <ProductCard key={product.id} product={product} selected={baseId === product.id} price={defaultPrice(product)} onSelect={() => setBaseId(baseId === product.id ? null : product.id)} />)}</div> : stepIndex === 1 ? <div className="space-y-4"><section className="space-y-3"><h3 className="text-sm font-extrabold">5 latas — Red Bull ou Monster · R$ 9,00/unidade</h3>{energyCans.length ? energyCans.map((product) => <ProductCard key={product.id} product={product} selected={energyMode === "cans" && energyProductId === product.id} price={45} onSelect={() => chooseEnergy("cans", product)}>{energyMode === "cans" && energyProductId === product.id && renderFlavorOptions(product, "energy")}</ProductCard>) : <Empty />}</section><section className="space-y-3"><h3 className="text-sm font-extrabold">1 energético de 2 litros · R$ 13,00</h3>{energy2l.length ? energy2l.map((product) => <ProductCard key={product.id} product={product} selected={energyMode === "2l" && energyProductId === product.id} price={13} onSelect={() => chooseEnergy("2l", product)} />) : <Empty />}</section></div> : <div className="space-y-4"><section className="space-y-3"><h3 className="text-sm font-extrabold">5 unidades de gelo saborizado · R$ 3,00/unidade</h3>{flavoredIce.length ? flavoredIce.map((product) => <ProductCard key={product.id} product={product} selected={iceMode === "flavored" && iceProductId === product.id} price={15} onSelect={() => chooseIce("flavored", product)}>{iceMode === "flavored" && iceProductId === product.id && renderFlavorOptions(product, "ice")}</ProductCard>) : <Empty />}</section><section className="space-y-3"><h3 className="text-sm font-extrabold">1 saco de gelo 5 kg · preço cadastrado</h3>{iceSacks.length ? iceSacks.map((product) => <ProductCard key={product.id} product={product} selected={iceMode === "sack" && iceProductId === product.id} price={defaultPrice(product)} onSelect={() => chooseIce("sack", product)} />) : <Empty />}</section></div>}
+      {isLoading ? <div className="space-y-3">{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-24 w-full rounded-[10px]" />)}</div> : stepIndex === 0 ? bases.length === 0 ? <Empty /> : <div className="space-y-3">{bases.map((product) => <ProductCard key={product.id} product={product} selected={baseId === product.id} price={defaultPrice(product)} onSelect={() => { setBaseId(baseId === product.id ? null : product.id); setEnergyMode(null); setIceMode(null); setEnergyProductId(null); setIceProductId(null); setEnergyFlavors({}); setIceFlavors({}); }} />)}</div> : stepIndex === 1 ? <div className="space-y-4"><section className="space-y-3"><h3 className="text-sm font-extrabold">5 latas — Red Bull ou Monster · R$ 9,00/unidade</h3>{energyCans.length ? energyCans.map((product) => { const fixed = base ? fixedComboFor(base, "cans") : undefined; return <ProductCard key={product.id} product={product} selected={energyMode === "cans" && energyProductId === product.id} price={fixed ? Number(fixed.preco_venda) : 45} onSelect={() => chooseEnergy("cans", product)}>{energyMode === "cans" && energyProductId === product.id && renderFlavorOptions(product, "energy")}</ProductCard>; }) : <Empty />}</section><section className="space-y-3"><h3 className="text-sm font-extrabold">1 energético de 2 litros · R$ 13,00</h3>{energy2l.length ? energy2l.map((product) => { const fixed = base ? fixedComboFor(base, "2l") : undefined; return <ProductCard key={product.id} product={product} selected={energyMode === "2l" && energyProductId === product.id} price={fixed ? Number(fixed.preco_venda) : 13} onSelect={() => chooseEnergy("2l", product)} />; }) : <Empty />}</section></div> : <div className="space-y-4"><section className="space-y-3"><h3 className="text-sm font-extrabold">5 unidades de gelo saborizado · R$ 3,00/unidade</h3>{flavoredIce.length ? flavoredIce.map((product) => <ProductCard key={product.id} product={product} selected={iceMode === "flavored" && iceProductId === product.id} price={15} onSelect={() => chooseIce("flavored", product)}>{iceMode === "flavored" && iceProductId === product.id && renderFlavorOptions(product, "ice")}</ProductCard>) : <Empty />}</section><section className="space-y-3"><h3 className="text-sm font-extrabold">1 saco de gelo 5 kg · preço cadastrado</h3>{iceSacks.length ? iceSacks.map((product) => <ProductCard key={product.id} product={product} selected={iceMode === "sack" && iceProductId === product.id} price={defaultPrice(product)} onSelect={() => chooseIce("sack", product)} />) : <Empty />}</section></div>}
       <div className="flex gap-2">{stepIndex > 0 && <motion.button type="button" {...tap} onClick={() => setStepIndex(stepIndex - 1)} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] border-2 border-[#1f2126] bg-card text-sm font-bold"><ArrowLeft className="size-4" />Voltar</motion.button>}{stepIndex < 2 && <motion.button type="button" {...tap} onClick={() => setStepIndex(stepIndex + 1)} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] border-2 border-[#1f2126] bg-card text-sm font-bold">Próxima etapa<ArrowRight className="size-4" /></motion.button>}</div>
     </section>
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3"><motion.button type="button" {...tap} onClick={submit} disabled={!complete || submitting} className="mx-auto flex h-14 w-full max-w-md items-center justify-center rounded-[10px] border-2 border-[#1f2126] bg-[#f2b63d] text-base font-black text-[#1f2126] shadow-[3px_3px_0px_#1f2126] disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none">{complete ? <>{COMBO_COPY.cta}<span className="mx-2">•</span><span className="font-extrabold tabular-nums">{brl(total)}</span></> : "Complete as 3 etapas obrigatórias"}</motion.button></div>

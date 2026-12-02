@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Beer, ChevronRight, Search, Flame, Zap, Wine, CupSoda, Snowflake, Martini, Cigarette } from "lucide-react";
+import { Beer, ChevronRight, Search, Flame, Zap, Wine, CupSoda, Snowflake, Martini, Cigarette, GlassWater } from "lucide-react";
 import { ProductCard } from "@/components/app/product-card";
 import { ProductModal } from "@/components/app/product-modal";
 import { ComboCard } from "@/components/app/combo-card";
@@ -169,6 +169,7 @@ function Index() {
                 </div>
               </div>
               <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-5 pb-2">
+                <button type="button" onClick={() => navigate({ to: "/copao" })} className="spring-tactile flex min-w-[116px] flex-col items-center gap-2.5 rounded-[1.1rem] border border-[#1f2126]/[0.08] bg-white px-4 py-3.5 text-foreground shadow-[0_4px_14px_rgba(31,33,38,0.06)] transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#f2b63d]"><span className="grid size-10 place-items-center rounded-full bg-[#f6f5f2] text-[#8d241d]"><GlassWater className="size-[18px]" strokeWidth={2.2} /></span><span className="whitespace-nowrap text-xs font-bold">Copão</span></button>
                 {categories?.map((category) => {
                   const Icon = categoryIcons[category.name] ?? Beer;
                   const isActive = active === category.name;
@@ -192,6 +193,7 @@ function Index() {
 
       <nav className="sticky top-0 z-20 mt-6 border-y border-border bg-card/95 shadow-card backdrop-blur-xl">
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-3 pl-14">
+          <button type="button" onClick={() => navigate({ to: "/copao" })} className="spring-tactile relative shrink-0 rounded-[8px] border border-primary bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">Copão</button>
           {categories?.map((c) => (
             <button key={c.id} aria-pressed={active === c.name} onClick={() => navigateToSection(`categoria-${c.id}`, 88)} className="spring-tactile relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c.name}</button>
           ))}

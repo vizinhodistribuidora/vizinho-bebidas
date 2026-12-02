@@ -41,6 +41,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const add = (input: CartItemInput, qty = 1) => {
     const item: CartItem = { ...input, quantity: qty, temperature: input.temperature ?? "none", is_returnable: input.is_returnable ?? false, has_bottle: input.has_bottle ?? true };
     if (!products.data || !combos.data) { toast.error("Aguarde o catálogo carregar e tente novamente."); return false; }
+    const comboWithoutStockParts = combos.data.some((combo) => combo.id === item.id && combo.combo_items.length === 0);
+    if (comboWithoutStockParts) {
+      const existingOffer = items.find((row) => cartKey(row) === cartKey(item));
+      setItems((prev) => existingOffer ? prev.map((row) => cartKey(row) === cartKey(item) ? { ...item, quantity: row.quantity + qty } : row) : [...prev, item]);
+      return true;
+    }
     const existing = items.find((row) => cartKey(row) === cartKey(item));
     const limit = itemLimit(item, items, products.data, combos.data);
     const quantity = (existing?.quantity ?? 0) + qty;
