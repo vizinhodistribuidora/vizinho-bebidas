@@ -21,14 +21,19 @@ const aliases: Record<string, string> = {
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export function getComboBases(products: Product[], categoryNames: Map<string, string>) {
+  const usedIds = new Set<string>();
   return COMBO_BASES.flatMap((name) => {
     const key = normalize(name);
     const category = key.includes("licor") || key.includes("amarula") || key.startsWith("bacardi") || key === "balena" ? "licor" : key.includes("gin") || key.includes("gordon") || key.includes("beefeater") || key.includes("tanqueray") || key === "invictus" ? "gin" : key.includes("grey goose") || key.includes("absolut") || key.includes("ciroc") || key.includes("smirnoff") ? "vodka" : "whisky";
-    const match = products.find((product) => {
+    const candidates = products.filter((product) => {
       const rawCategory = normalize(categoryNames.get(product.category_id) ?? "");
       const productCategory = rawCategory === "licores" ? "licor" : rawCategory === "vodca" ? "vodka" : rawCategory;
-      return productCategory === category && (aliases[normalize(product.name)] ?? normalize(product.name)) === key;
+      return productCategory === category;
     });
-    return match ? [match] : [];
+    const exact = candidates.find((product) => normalize(product.name) === key && !usedIds.has(product.id));
+    const match = exact ?? candidates.find((product) => aliases[normalize(product.name)] === key && !usedIds.has(product.id));
+    if (!match) return [];
+    usedIds.add(match.id);
+    return [match];
   });
 }

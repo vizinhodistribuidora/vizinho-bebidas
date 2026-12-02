@@ -23,8 +23,8 @@ describe("catálogo base do Monte seu Combo", () => {
     expect(getComboBases(allProducts, categories)).toHaveLength(44);
   });
 
-  it("resolve os nomes equivalentes no catálogo sem incluir produtos extras", () => {
-    const products = [makeProduct("Johnnie Walker Red Label", "whisky"), makeProduct("Amarula Cream", "licores"), makeProduct("Tanqueray London Dry", "gin"), makeProduct("Jack Daniel's Old No. 7", "whisky")];
-    expect(getComboBases(products, categories).map((product) => product.name)).toEqual(["Johnnie Walker Red Label", "Tanqueray London Dry", "Amarula Cream"]);
+  it("resolve nomes equivalentes sem descartar produtos legítimos de mesmo nome", () => {
+    const products = [makeProduct("Johnnie Walker Red Label", "whisky"), makeProduct("Red Label", "whisky"), makeProduct("Amarula Cream", "licores"), makeProduct("Amarula", "licores"), makeProduct("Tanqueray London Dry", "gin"), makeProduct("Jack Daniel's Old No. 7", "whisky")];
+    expect(getComboBases(products, categories).map((product) => product.name)).toEqual(["Red Label", "Tanqueray London Dry", "Amarula"]);
   });
 });

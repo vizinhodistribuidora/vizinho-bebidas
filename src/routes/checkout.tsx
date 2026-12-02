@@ -105,7 +105,6 @@ function CheckoutForm() {
       if (!availablePayments.includes(submitted.payment)) throw new Error("Escolha uma forma de pagamento habilitada.");
       if (submitted.delivery === "pickup" && !settings.allow_pickup) throw new Error("Retirada indisponível.");
       if (submitted.delivery === "delivery" && !selectedAddress) throw new Error("Adicione um endereço de entrega.");
-      if (submitted.payment === "card" && !items.some((item) => item.combo_group)) throw new Error("Preço do cartão atualizado. Revise os produtos e finalize novamente.");
       let address = selectedAddress;
       if (submitted.delivery === "delivery" && address && (address.lat == null || address.lng == null)) {
         try { const point = await geocodeAddress(address); if (point) address = { ...address, ...point }; } catch { /* Manual checkout remains available with the disclosed fallback fee. */ }

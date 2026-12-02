@@ -44,7 +44,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const comboWithoutStockParts = combos.data.some((combo) => combo.id === item.id && combo.combo_items.length === 0);
     if (comboWithoutStockParts) {
       const existingOffer = items.find((row) => cartKey(row) === cartKey(item));
-      setItems((prev) => existingOffer ? prev.map((row) => cartKey(row) === cartKey(item) ? { ...item, quantity: row.quantity + qty } : row) : [...prev, item]);
+      const quantity = (existingOffer?.quantity ?? 0) + qty;
+      if (quantity > 100) { toast.error("Quantidade máxima atingida."); return false; }
+      setItems((prev) => existingOffer ? prev.map((row) => cartKey(row) === cartKey(item) ? { ...item, quantity } : row) : [...prev, item]);
       return true;
     }
     const existing = items.find((row) => cartKey(row) === cartKey(item));

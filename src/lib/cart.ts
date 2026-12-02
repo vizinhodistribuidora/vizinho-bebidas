@@ -13,7 +13,8 @@ export function requirements(item: CartItem, products: Product[], combos: Public
 
 export function itemLimit(item: CartItem, items: CartItem[], products: Product[], combos: PublicCombo[]) {
   const parts = requirements(item, products, combos);
-  if (!parts.length || parts.some((part) => !part.product)) return 0;
+  if (!parts.length) return combos.some((combo) => combo.id === item.id) ? 100 : 0;
+  if (parts.some((part) => !part.product)) return 0;
   const grouped = new Map<string, { stock: number; quantity: number }>();
   for (const part of parts) {
     const key = `${part.product!.id}:${part.temperature}`;

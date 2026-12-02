@@ -9,7 +9,7 @@ import { pointFromEvent, useFlyToBag } from "@/components/app/fly-to-bag";
 import { COMBO_COPY, COMBO_STEPS } from "@/data/combo-builder";
 import { getComboBases } from "@/lib/combo-base-catalog";
 import { useActiveProducts, useCategories } from "@/hooks/use-public-products";
-import { usePublicOffers } from "@/hooks/use-public-offers";
+import { usePublicCatalogSales, usePublicOffers } from "@/hooks/use-public-offers";
 import type { Product } from "@/lib/database.types";
 import { brl } from "@/lib/format";
 import { SPRING, tap } from "@/lib/motion";
@@ -65,13 +65,15 @@ function FlavorQty({ name, qty, onChange, disabled, price }: { name: string; qty
 }
 
 function ComboBuilder() {
-  const { data: products, isLoading } = useActiveProducts();
-  const { data: categories } = useCategories();
+  const { data: products, isLoading: productsLoading } = useActiveProducts();
+  const { data: categories, isLoading: categoriesLoading } = useCategories();
   const { data: offers } = usePublicOffers();
+  const { data: catalogSales, isLoading: catalogSalesLoading } = usePublicCatalogSales();
   const { add, items: cartItems, removeCombo, setOpen } = useCart();
   const fly = useFlyToBag();
   const navigate = useNavigate();
   const reduce = useReducedMotion();
+  const isLoading = productsLoading || categoriesLoading || catalogSalesLoading;
   const [stepIndex, setStepIndex] = useState(0);
   const [baseId, setBaseId] = useState<string | null>(null);
   const [energyMode, setEnergyMode] = useState<"cans" | "2l" | null>(null);
@@ -93,7 +95,7 @@ function ComboBuilder() {
   const comboOffers = offers ?? [];
   const fixedComboFor = (product: Product, mode: "cans" | "2l") => comboOffers.find((offer) => {
     if (offer.tipo_item !== "combo" || (mode === "cans" ? offer.subcategoria !== "Red Bull / Monster" : offer.subcategoria !== "Bally 2L")) return false;
-    return normalized(offer.nome.split(" — Combo ")[0] ?? "") === normalized(product.name);
+    return offer.produto_key === (catalogSales ?? []).find((sale) => sale.product_id === product.id)?.catalog_key;
   });
   const fixedComboOffer = base && energyMode ? fixedComboFor(base, energyMode) : undefined;
   const energyCans = available.filter((product) => categoryById.get(product.category_id) === "energetico" && (normalized(product.name).includes("red bull") || normalized(product.name).includes("monster")));
