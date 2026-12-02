@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deliveryQuote } from "@/lib/checkout";
-import { itemLimit } from "@/lib/cart";
+import { checkoutItemsSubtotal, itemLimit } from "@/lib/cart";
 import { isStoreOpen, DEFAULT_STORE_SETTINGS } from "@/lib/store-settings";
 import type { SavedAddress } from "@/components/app/customer-context";
 import type { StoreSettings, Product } from "@/lib/database.types";
@@ -41,6 +41,18 @@ describe("Checkout sem login", () => {
     const comboItem: CartItem = { id: "combo", name: "Combo", price: 80, quantity: 1, temperature: "none", has_bottle: true, is_returnable: false };
     const combo = { id: "combo", is_active: true, combo_items: [{ product_id: "p", quantity: 2, temperature: "cold" }] } as unknown as import("@/hooks/use-public-combos").PublicCombo;
     expect(itemLimit(comboItem, [], [product], [combo])).toBe(2);
+  });
+  it("valida mínimo de produtos sem taxa e soma adicionais de cartão", () => {
+    const items: CartItem[] = [{ id: "cig", name: "Cigarro", price: 17, quantity: 1, temperature: "none", has_bottle: true, is_returnable: false }];
+    const products = [{ id: "cig", card_surcharge: 1 }] as Product[];
+    const surcharges = new Map([["cig", 1]]);
+    expect(checkoutItemsSubtotal(items, products, "pix", surcharges)).toBe(17);
+    expect(checkoutItemsSubtotal(items, products, "card", surcharges)).toBe(18);
+    expect(checkoutItemsSubtotal([{ ...items[0], quantity: 2 }], products, "card", surcharges)).toBe(36);
+  });
+  it("não aplica sobretaxa avulsa a itens de combo", () => {
+    const items: CartItem[] = [{ id: "cig", name: "Cigarro", price: 17, quantity: 1, temperature: "none", has_bottle: true, is_returnable: false, combo_group: "00000000-0000-4000-8000-000000000001", combo_role: "base" }];
+    expect(checkoutItemsSubtotal(items, [{ id: "cig", card_surcharge: 1 } as Product], "card", new Map([["cig", 1]]))).toBe(17);
   });
   it("considera o turno do dia anterior na madrugada", () => {
     const hours = [{ day: 5, label: "Sexta", is_open: true, open_time: "18:00", close_time: "02:00" }, { day: 6, label: "Sábado", is_open: false, open_time: "18:00", close_time: "23:00" }];

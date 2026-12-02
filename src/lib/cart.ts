@@ -33,6 +33,16 @@ export function itemLimit(item: CartItem, items: CartItem[], products: Product[]
   return Math.max(0, limit);
 }
 
+export function checkoutItemPrice(item: CartItem, products: Product[], payment: "pix" | "card" | "cash", catalogSurcharges?: Map<string, number>) {
+  if (payment !== "card" || item.combo_group) return item.price;
+  const surcharge = catalogSurcharges?.get(item.id) ?? products.find((product) => product.id === item.id)?.card_surcharge ?? 0;
+  return item.price + surcharge;
+}
+
+export function checkoutItemsSubtotal(items: CartItem[], products: Product[], payment: "pix" | "card" | "cash", catalogSurcharges?: Map<string, number>) {
+  return items.reduce((sum, item) => sum + checkoutItemPrice(item, products, payment, catalogSurcharges) * item.quantity, 0);
+}
+
 export function itemDetails(item: CartItem) {
   return [item.offer_choice, item.flavor ? `Sabor: ${item.flavor}` : "", item.temperature === "cold" ? "Gelada" : item.temperature === "ambient" ? "Natural" : "", item.is_returnable ? item.has_bottle ? "Tenho casco para troca" : "Casco incluído no preço" : ""].filter(Boolean).join(" · ");
 }

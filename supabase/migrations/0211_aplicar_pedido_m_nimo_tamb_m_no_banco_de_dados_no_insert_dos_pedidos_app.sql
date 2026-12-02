@@ -1,0 +1,1 @@
+CREATE TRIGGER enforce_app_order_minimum_before_insert BEFORE INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION public.enforce_app_order_minimum()
