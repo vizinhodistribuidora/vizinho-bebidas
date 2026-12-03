@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, Martini, Sparkles, Wine } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { useCart } from "@/components/app/cart-context";
 import { useActiveProducts, useCategories } from "@/hooks/use-public-products";
-import { usePublicOffers, type CatalogOffer } from "@/hooks/use-public-offers";
+import { usePublicCatalogSales, usePublicOffers, type CatalogOffer } from "@/hooks/use-public-offers";
 import { brl } from "@/lib/format";
 import { SPRING } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ type CopaoIce = { mode: "filtered" } | { mode: "flavored"; flavor: string };
 const HOUSE_COPY: Record<string, string> = {
   "skol beats": "1 lata ou 1 long neck de Skol Beats + gelo",
   "xeque mate": "1 lata ou 1 long neck de Xeque mate + gelo",
-  "busca brisa": "1 dose de Busca Brisa + gelo correspondente + 1 pitulinha de Sprite 200 ml",
+  "busca brisa": "1 dose de Busca Brisa + gelo + Sprite 200ml",
 };
 const energyLabel = (energy: CopaoEnergy) => energy === "Red Bull" ? "Lata de Red Bull (250 ml)" : energy === "Monster" ? "Lata de Monster (473 ml)" : "Dose de Bally (~200 ml)";
 const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -31,12 +31,14 @@ const motionTransition = { ...SPRING, stiffness: 360, damping: 28 };
 
 function Copao() {
   const navigate = useNavigate();
+  const router = useRouter();
   const { data: offers, isLoading } = usePublicOffers();
+  const { data: catalogSales } = usePublicCatalogSales();
   const { data: products } = useActiveProducts();
   const { data: categories } = useCategories();
   const { add, setOpen } = useCart();
   const reduceMotion = useReducedMotion();
-  const [filter, setFilter] = useState<Filter>("Whisky");
+  const [filter, setFilter] = useState<Filter>("Todos");
   const [energies, setEnergies] = useState<Record<string, CopaoEnergy>>({});
   const [ices, setIces] = useState<Record<string, CopaoIce>>({});
   const [flavorPicker, setFlavorPicker] = useState<string | null>(null);
@@ -46,11 +48,14 @@ function Copao() {
   const categoryOffers = useMemo(() => {
     const unique = new Map<string, CatalogOffer>();
     for (const item of offers ?? []) {
-      if (item.tipo_item !== "copao" || !item.ativo || (filter !== "Todos" && item.categoria !== filter) || ["whisky-red-label-750", "whisky-black-750ml", "whisky-buchanans-750", "whisky-jd-n7-750", "whisky-chivas-750"].includes(item.produto_key ?? "")) continue;
+      if (item.tipo_item !== "copao" || !item.ativo || (filter !== "Todos" && item.categoria !== filter)) continue;
+      const base = (products ?? []).find((product) => (catalogSales ?? []).some((sale) => sale.catalog_key === item.produto_key && sale.product_id === product.id));
+      const saleName = (catalogSales ?? []).find((sale) => sale.catalog_key === item.produto_key)?.nome ?? "";
+      if (base?.volume_label?.toLowerCase().includes("750") || item.nome.includes("750") || saleName.includes("750")) continue;
       unique.set(`${item.produto_key}:${item.subcategoria}`, item);
     }
     return [...unique.values()];
-  }, [offers, filter]);
+  }, [offers, filter, products, catalogSales]);
   const rows = useMemo(() => categoryOffers.filter((item) => item.subcategoria === "Red Bull / Monster"), [categoryOffers]);
   const houseRows = useMemo(() => (offers ?? []).filter((offer) => offer.tipo_item === "drink_pronto" && offer.categoria === "Copão da Casa" && HOUSE_COPY[offer.nome.trim().toLocaleLowerCase("pt-BR")]), [offers]);
 
@@ -62,7 +67,7 @@ function Copao() {
   const addCopao = (source: CatalogOffer, offer: CatalogOffer, energy: CopaoEnergy, ice: CopaoIce) => {
     if (!offer.combo_id) return;
     const drink = source.nome.split(" — Copão")[0] ?? source.nome;
-    const iceText = ice.mode === "filtered" ? "Porção de gelo filtrado" : `Gelo saborizado (${ice.flavor})`;
+    const iceText = ice.mode === "filtered" ? "Porção de gelo filtrado" : `Gelo saborizado, 1 unidade (${ice.flavor})`;
     const energyText = energy === "Bally" ? "Dose de Bally (~200 ml)" : energyLabel(energy);
     const description = `1 dose de ${drink} + ${energyText} + ${iceText}`;
     if (add({ id: offer.combo_id, name: drink, price: Number(offer.preco_venda), offer_choice: description })) {
@@ -81,8 +86,8 @@ function Copao() {
   const house = filter === "Copão da Casa";
   return <main className="mx-auto min-h-screen max-w-2xl pb-32">
     <PageHeader title="Copão" subtitle="Escolha sua bebida, energético e gelo em poucos toques.">
-      <motion.button type="button" onClick={() => navigate({ to: "/" })} whileTap={reduceMotion ? undefined : { scale: 0.96 }} transition={reduceMotion ? { duration: 0 } : motionTransition} aria-label="Voltar para a tela de categorias" className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-        <ArrowLeft className="size-4" aria-hidden="true" /> Voltar
+      <motion.button type="button" onClick={() => { if (window.history.length > 1) router.history.back(); else void navigate({ to: "/" }); }} whileTap={reduceMotion ? undefined : { scale: 0.96 }} transition={reduceMotion ? { duration: 0 } : motionTransition} aria-label="Voltar à categoria anterior" className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <ArrowLeft className="size-4" aria-hidden="true" /> &lt; Voltar
       </motion.button>
     </PageHeader>
     <nav aria-label="Categorias de Copão" className="sticky top-0 z-20 border-y border-border bg-card/95 px-4 py-3 backdrop-blur-xl"><div className="no-scrollbar flex gap-2 overflow-x-auto">{filters.map((item) => <motion.button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)} whileTap={reduceMotion ? undefined : { scale: 0.96 }} transition={reduceMotion ? { duration: 0 } : motionTransition} className="shrink-0 rounded-full border border-border bg-background px-4 py-2.5 text-xs font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">{item}</motion.button>)}</div></nav>

@@ -1,17 +1,22 @@
 import { useMemo, useState } from "react";
 import { Martini, Wine } from "lucide-react";
 import { usePublicOffers, type CatalogOffer } from "@/hooks/use-public-offers";
+import { useActiveProducts, useCategories } from "@/hooks/use-public-products";
 import { OfferProductModal } from "@/components/app/offer-product-modal";
 import { brl } from "@/lib/format";
 
-const categories = ["Whisky", "Gin", "Vodka"] as const;
+const OFFER_CATEGORIES = ["Whisky", "Gin", "Vodka"] as const;
 
 export function CombosCatalog() {
   const { data: offers, isLoading } = usePublicOffers();
+  const { data: products } = useActiveProducts();
+  const { data: categories } = useCategories();
+  const categoryNames = new Map((categories ?? []).map((category) => [category.id, category.name]));
+  const activeSpirits = (products ?? []).filter((product) => ["whisky", "gin", "vodka", "licor", "licores", "vodca"].includes(categoryNames.get(product.category_id)?.toLocaleLowerCase("pt-BR") ?? ""));
   const [selected, setSelected] = useState<CatalogOffer | null>(null);
   const offersByCategory = useMemo(() => {
-    const grouped = new Map<(typeof categories)[number], CatalogOffer[]>();
-    for (const category of categories) {
+    const grouped = new Map<(typeof OFFER_CATEGORIES)[number], CatalogOffer[]>();
+    for (const category of OFFER_CATEGORIES) {
       const unique = new Map<string, CatalogOffer>();
       for (const offer of offers ?? []) {
         if (offer.categoria === category && offer.tipo_item === "combo") {
@@ -22,10 +27,15 @@ export function CombosCatalog() {
     }
     return grouped;
   }, [offers]);
-  const hasOffers = categories.some((category) => (offersByCategory.get(category)?.length ?? 0) > 0);
+  const hasOffers = OFFER_CATEGORIES.some((category) => (offersByCategory.get(category)?.length ?? 0) > 0);
 
   return <div className="space-y-7 p-5">
-    {isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Carregando combos…</p> : categories.map((category) => {
+    <section className="space-y-3">
+      <h2 className="text-lg font-extrabold">Garrafas disponíveis</h2>
+      <p className="text-sm text-muted-foreground">Todas as garrafas ativas de Whisky, Gin, Vodka e Licor estão disponíveis para montar seu combo.</p>
+      <div className="grid gap-2 sm:grid-cols-2">{activeSpirits.map((product) => <article key={product.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3"><span className="min-w-0"><span className="block text-sm font-bold">{product.name}</span>{product.volume_label && <span className="text-xs text-muted-foreground">{product.volume_label}</span>}</span><span className="shrink-0 text-sm font-extrabold tabular-nums">{brl(product.price)}</span></article>)}</div>
+    </section>
+    {isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Carregando combos…</p> : OFFER_CATEGORIES.map((category) => {
       const rows = offersByCategory.get(category) ?? [];
       if (!rows.length) return null;
       const Icon = category === "Gin" ? Martini : Wine;

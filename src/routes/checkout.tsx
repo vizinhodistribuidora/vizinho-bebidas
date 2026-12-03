@@ -99,7 +99,6 @@ function CheckoutForm() {
       if (!items.length) throw new Error("Sua sacola está vazia.");
       if (productsQuery.isLoading || productsQuery.isError || catalogSalesQuery.isLoading || catalogSalesQuery.isError) throw new Error("Não foi possível confirmar os valores dos produtos. Tente novamente.");
       const submittedProductSubtotal = checkoutItemsSubtotal(items, products, submitted.payment, catalogSurcharges);
-      if (submittedProductSubtotal < 20) throw new Error(`O pedido mínimo é de R$ 20,00 em produtos (sem contar a taxa de entrega). Faltam ${brl(20 - submittedProductSubtotal)} para atingir o mínimo.`);
       if (editing) throw new Error("Salve ou cancele a edição do endereço antes de finalizar.");
       if (!open) throw new Error(settings.closed_message || "Loja fechada no momento.");
       if (!availablePayments.includes(submitted.payment)) throw new Error("Escolha uma forma de pagamento habilitada.");
@@ -153,6 +152,12 @@ function CheckoutForm() {
   const submit = form.handleSubmit(async (submitted) => {
     if (busy.current) return;
     busy.current = true;
+    const pendingSubtotal = checkoutItemsSubtotal(items, products, submitted.payment, catalogSurcharges);
+    if (pendingSubtotal < 20) {
+      toast.error(`O pedido mínimo é de R$ 20,00 em produtos (sem contar a taxa de entrega). Faltam ${brl(20 - pendingSubtotal)} para atingir o mínimo.`);
+      busy.current = false;
+      return;
+    }
     const popup = window.open("about:blank", "_blank");
     if (popup) popup.opener = null;
     try {
