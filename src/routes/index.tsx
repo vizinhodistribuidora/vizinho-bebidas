@@ -95,6 +95,8 @@ function Index() {
     const matching = (products ?? []).filter(
       (p) =>
         p.category_id === category.id &&
+        !(category.slug === "energetico" && p.name.trim().toLocaleLowerCase("pt-BR") === "bally 2l") &&
+        !(category.slug === "cerveja-latao" && ["busca brisa", "skol beats", "skol beats pink lata"].includes(p.name.trim().toLocaleLowerCase("pt-BR"))) &&
         (!normalizedQuery || `${p.name} ${p.description ?? ""} ${p.volume_label ?? ""}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery)),
     );
     return matching;
