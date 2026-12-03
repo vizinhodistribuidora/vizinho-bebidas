@@ -91,8 +91,8 @@ function ComboBuilder() {
   const activeProducts = products ?? [];
   const bases = useMemo(() => getComboBases(activeProducts, categoryNames), [activeProducts, categoryNames]);
   const base = bases.find((product) => product.id === baseId) ?? null;
-  const energyCans = activeProducts.filter((product) => categoryById.get(product.category_id) === "energetico" && product.flavor_mode === "multiple" && (normalized(product.name).includes("red bull") || normalized(product.name).includes("monster")) && product.volume_label !== "2L" && product.volume_label !== "2l");
-  const energy2l = activeProducts.filter((product) => categoryById.get(product.category_id) === "energetico" && product.volume_label?.trim().toLowerCase() === "2l");
+  const energyCans = activeProducts.filter((product) => categoryById.get(product.category_id) === "energetico" && product.flavor_mode === "multiple" && (normalized(product.name).includes("red bull") || normalized(product.name).includes("monster")) && !product.volume_label?.trim().toLowerCase().includes("2l") && !normalized(product.name).includes("2 l"));
+  const energy2l = activeProducts.filter((product) => categoryById.get(product.category_id) === "energetico" && (product.volume_label?.trim().toLowerCase() === "2l" || normalized(product.name).includes("bally") && normalized(product.name).includes("2l")));
   const flavoredIce = activeProducts.filter((product) => categoryById.get(product.category_id) === "gelo-e-carvao" && normalized(product.name).includes("gelo saborizado") && product.flavor_mode === "multiple");
   const iceSacks = activeProducts.filter((product) => categoryById.get(product.category_id) === "gelo-e-carvao" && normalized(product.name).includes("gelo") && (product.volume_label?.toLowerCase().includes("5kg") || normalized(product.name).includes("5 kg")));
   const energyProduct = (energyMode === "cans" ? energyCans : energyMode === "2l" ? energy2l : []).find((product) => product.id === energyProductId) ?? null;

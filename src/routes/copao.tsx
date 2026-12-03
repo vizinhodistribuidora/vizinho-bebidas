@@ -51,7 +51,7 @@ function Copao() {
       if (item.tipo_item !== "copao" || !item.ativo || (filter !== "Todos" && item.categoria !== filter)) continue;
       const base = (products ?? []).find((product) => (catalogSales ?? []).some((sale) => sale.catalog_key === item.produto_key && sale.product_id === product.id));
       const saleName = (catalogSales ?? []).find((sale) => sale.catalog_key === item.produto_key)?.nome ?? "";
-      if (base?.volume_label?.toLowerCase().includes("750") || item.nome.includes("750") || saleName.includes("750")) continue;
+      if (base?.volume_label?.toLowerCase().includes("750") || item.produto_key?.toLowerCase().includes("750") || item.nome.toLowerCase().includes("750") || saleName.toLowerCase().includes("750")) continue;
       unique.set(`${item.produto_key}:${item.subcategoria}`, item);
     }
     return [...unique.values()];
