@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS energetico_sabores_authenticated_read ON public.energetico_sabores; CREATE POLICY energetico_sabores_authenticated_admin_read ON public.energetico_sabores FOR SELECT TO authenticated USING (auth.uid() = ANY (ARRAY['622d44a0-701b-4918-9e89-8b682b25ce9d'::uuid, '9d468f20-bf5e-4d3c-9dd9-04ba399d1641'::uuid]))

@@ -1,10 +1,13 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useActiveProducts, useCategories } from "@/hooks/use-public-products";
 import { usePublicCombos } from "@/hooks/use-public-combos";
 import { useStoreSettings } from "@/hooks/use-store-settings";
+import { useEnergeticoSabores } from "@/hooks/use-energetico-sabores";
+import { energeticBrandForName, EnergeticFlavorSelector } from "./energetic-flavor-selector";
 import { brl } from "@/lib/format";
 import { cartKey, itemDetails, itemLimit } from "@/lib/cart";
 import { getAvailableStock, getPriceDisplay } from "@/lib/product-utils";
@@ -31,6 +34,8 @@ export function CartModal() {
   const categories = useCategories();
   const combos = usePublicCombos();
   const settings = useStoreSettings();
+  const { data: energyFlavors = [] } = useEnergeticoSabores();
+  const [upsellFlavors, setUpsellFlavors] = useState<Record<string, string>>({});
   const threshold = settings.data?.free_shipping_min_order;
   const categoryById = new Map((categories.data ?? []).map((category) => [category.id, category]));
   const cartCategories = new Set<string>();
@@ -49,7 +54,14 @@ export function CartModal() {
   const suggestions = rankedSlugs.flatMap((slug) => {
     const category = categories.data?.find((row) => row.slug === slug);
     if (!category) return [];
-    const inCategory = products.data?.filter((product) => product.category_id === category.id && getAvailableStock(product) > 0 && !items.some((item) => item.id === product.id)).slice(0, 2) ?? [];
+    const inCategory = products.data?.filter((product) => {
+      if (product.category_id !== category.id || getAvailableStock(product) <= 0 || items.some((item) => item.id === product.id)) return false;
+      if (product.flavor_mode !== "multiple") return true;
+      const brand = energeticBrandForName(product.name);
+      return brand
+        ? energyFlavors.some((flavor) => flavor.marca === brand)
+        : product.flavors.some((flavor) => flavor.available);
+    }).slice(0, 2) ?? [];
     return inCategory.length ? [{ category, products: inCategory }] : [];
   }).slice(0, 2);
 
@@ -75,7 +87,20 @@ export function CartModal() {
               </div>
             </article>;
           })}
-          {suggestions.length > 0 && <section className="space-y-3"><h3 className="text-sm font-bold">Combine com seu pedido</h3>{suggestions.map(({ category, products: options }) => <div key={category.id}><p className="mb-1.5 text-xs font-semibold text-muted-foreground">{category.name}</p><div className="space-y-2">{options.map((product) => { const price = getPriceDisplay(product).price; const temperature = product.temperature_mode === "always_cold" || product.temperature_mode === "dual" && product.stock_cold > 0 ? "cold" : product.temperature_mode === "dual" ? "ambient" : "none"; const deposit = product.is_returnable ? product.bottle_deposit_price ?? 0 : 0; return <div key={product.id} className="flex items-center gap-3 rounded-[8px] border bg-card p-2"><ProductImage src={product.image_url} alt={product.name} className="size-10 shrink-0" /><div className="min-w-0 flex-1 text-xs"><p className="font-semibold">{product.name}</p>{brl(price + deposit)}{deposit > 0 && <span className="block text-[10px] text-muted-foreground">Com casco</span>}</div><Button size="sm" variant="outline" onClick={() => add({ id: product.id, name: product.name, price: price + deposit, temperature, is_returnable: product.is_returnable, has_bottle: !product.is_returnable })}>Adicionar</Button></div>; })}</div></div>)}</section>}
+          {suggestions.length > 0 && <section className="space-y-3"><h3 className="text-sm font-bold">Combine com seu pedido</h3>{suggestions.map(({ category, products: options }) => <div key={category.id}><p className="mb-1.5 text-xs font-semibold text-muted-foreground">{category.name}</p><div className="space-y-2">{options.map((product) => {
+            const price = getPriceDisplay(product).price;
+            const temperature = product.temperature_mode === "always_cold" || product.temperature_mode === "dual" && product.stock_cold > 0 ? "cold" : product.temperature_mode === "dual" ? "ambient" : "none";
+            const deposit = product.is_returnable ? product.bottle_deposit_price ?? 0 : 0;
+            const brand = energeticBrandForName(product.name);
+            const selectedFlavor = upsellFlavors[product.id] ?? "";
+            const options = product.flavor_mode === "multiple"
+              ? brand ? energyFlavors.filter((flavor) => flavor.marca === brand).map((flavor) => flavor.sabor) : product.flavors.filter((flavor) => flavor.available).map((flavor) => flavor.name)
+              : [];
+            return <div key={product.id} className="rounded-[8px] border bg-card p-2">
+              <div className="flex items-center gap-3"><ProductImage src={product.image_url} alt={product.name} className="size-10 shrink-0" /><div className="min-w-0 flex-1 text-xs"><p className="font-semibold">{product.name}</p>{brl(price + deposit)}{deposit > 0 && <span className="block text-[10px] text-muted-foreground">Com casco</span>}</div><Button size="sm" variant="outline" disabled={product.flavor_mode === "multiple" && !options.includes(selectedFlavor)} onClick={() => add({ id: product.id, name: product.name, price: price + deposit, temperature, is_returnable: product.is_returnable, has_bottle: !product.is_returnable, ...(selectedFlavor ? { flavor: selectedFlavor } : {}) })}>Adicionar</Button></div>
+              {product.flavor_mode === "multiple" && (brand ? <EnergeticFlavorSelector brand={brand} quantities={selectedFlavor ? { [selectedFlavor]: 1 } : {}} onChange={(next) => setUpsellFlavors((current) => ({ ...current, [product.id]: Object.keys(next)[0] ?? "" }))} /> : <div className="mt-2 grid grid-cols-2 gap-2">{options.map((flavor) => <button key={flavor} type="button" aria-pressed={selectedFlavor === flavor} onClick={() => setUpsellFlavors((current) => ({ ...current, [product.id]: flavor }))} className={`rounded-lg border px-2 py-1.5 text-left text-xs ${selectedFlavor === flavor ? "border-primary bg-primary/10" : "border-border"}`}>{flavor}</button>)}</div>)}
+            </div>;
+          })}</div></div>)}</section>}
           <div className="flex justify-end"><Button variant="ghost" size="sm" onClick={clear}><Trash2 className="mr-2 size-4" />Limpar sacola</Button></div>
         </>}
       </div>

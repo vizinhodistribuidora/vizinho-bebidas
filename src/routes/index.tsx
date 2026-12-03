@@ -95,7 +95,6 @@ function Index() {
     const matching = (products ?? []).filter(
       (p) =>
         p.category_id === category.id &&
-        !(category.slug === "energetico" && ["bally 2l", "red bull", "red bull energy drink", "monster", "monster energy"].includes(p.name.trim().toLocaleLowerCase("pt-BR"))) &&
         !(category.slug === "cerveja-latao" && ["busca brisa", "skol beats", "skol beats pink lata"].includes(p.name.trim().toLocaleLowerCase("pt-BR"))) &&
         (!normalizedQuery || `${p.name} ${p.description ?? ""} ${p.volume_label ?? ""}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery)),
     );

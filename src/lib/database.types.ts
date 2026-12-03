@@ -219,6 +219,7 @@ export type Database = {
       markup_settings: TableShape<MarkupSettings>;
       store_settings: TableShape<StoreSettings>;
       customer_favorites: TableShape<{ user_id: string; product_id: string; created_at: string }>;
+      energetico_sabores: TableShape<{ id: string; marca: "baly" | "monster" | "red_bull"; sabor: string; ativo: boolean; ordem: number; created_at: string; updated_at: string }>;
       produtos: TableShape<{ id: string; catalog_key: string; product_id: string | null; nome: string; categoria: string; subcategoria: string | null; tipo_item: "avulso" | "combo" | "copao" | "drink_pronto"; custo_rj: number | null; custo_jf: number | null; preco_venda: number | null; preco_dinheiro: number | null; acrescimo_cartao: number; composicao_texto: string | null; ativo: boolean; created_at: string; updated_at: string }>;
       opcoes_personalizacao: TableShape<{ id: string; opcao_key: string; grupo: string; nome: string; preco_adicional: number; composicao_texto: string | null; ativo: boolean; ordem: number; created_at: string }>;
       combos_copoes: TableShape<{ id: string; oferta_key: string; produto_key: string | null; combo_id: string | null; nome: string; categoria: "Whisky" | "Gin" | "Vodka" | "Copão da Casa"; tipo_item: "combo" | "copao" | "drink_pronto"; subcategoria: string | null; preco_venda: number; composicao_texto: string; ativo: boolean; ordem: number; created_at: string; updated_at: string }>;

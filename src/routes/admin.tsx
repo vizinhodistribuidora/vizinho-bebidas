@@ -19,6 +19,7 @@ import { HoursModeModal } from "@/components/app/admin-settings/hours-mode-modal
 import { DeliveryAreaModal } from "@/components/app/admin-settings/delivery-area-modal";
 import { DeliveryFeeModal } from "@/components/app/admin-settings/delivery-fee-modal";
 import { PaymentMethodsModal } from "@/components/app/admin-settings/payment-methods-modal";
+import { EnergeticoSaboresAdmin } from "@/components/app/energetico-sabores-admin";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/admin")({
 const tabs = [
   { v: "pedidos", label: "Pedidos", icon: ClipboardList },
   { v: "estoque", label: "Estoque", icon: Package },
+  { v: "sabores-energeticos", label: "Sabores", icon: Sparkles },
   { v: "combos", label: "Combos", icon: Sparkles },
   { v: "loja-fisica", label: "Loja Física", icon: Store },
   { v: "fiado", label: "Fiado", icon: ShoppingCart },
@@ -174,6 +176,7 @@ function Admin() {
             )}
           </TabsContent>
           <TabsContent value="estoque" className="mt-4"><InventoryList /></TabsContent>
+          <TabsContent value="sabores-energeticos" className="mt-4"><EnergeticoSaboresAdmin /></TabsContent>
           <TabsContent value="combos" className="mt-4"><AdminCombos /></TabsContent>
           <TabsContent value="loja-fisica" className="mt-4"><PhysicalStore /></TabsContent>
           <TabsContent value="fiado" className="mt-4"><CreditAccounts /></TabsContent>

@@ -1,0 +1,1 @@
+REVOKE ALL PRIVILEGES ON TABLE public.energetico_sabores FROM anon; GRANT SELECT ON TABLE public.energetico_sabores TO anon; REVOKE ALL PRIVILEGES ON TABLE public.energetico_sabores FROM authenticated; GRANT SELECT,INSERT,UPDATE,DELETE ON TABLE public.energetico_sabores TO authenticated; GRANT SELECT,INSERT,UPDATE,DELETE ON TABLE public.energetico_sabores TO service_role

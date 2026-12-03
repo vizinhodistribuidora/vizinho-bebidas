@@ -9,6 +9,8 @@ import type { Product } from "@/lib/database.types";
 import { useCart } from "./cart-context";
 import { pointFromEvent, useFlyToBag } from "./fly-to-bag";
 import { ProductImage } from "./product-image";
+import { energeticBrandForName } from "./energetic-flavor-selector";
+import { useEnergeticoSabores } from "@/hooks/use-energetico-sabores";
 
 type Temperature = "cold" | "ambient" | "none";
 
@@ -26,10 +28,16 @@ export function ProductModal({ product, onClose }: { product: Product | null; on
   const audioRef = useRef<AudioContext | null>(null);
   const { add } = useCart();
   const fly = useFlyToBag();
+  const { data: energyFlavors } = useEnergeticoSabores();
   const priceDisplay = product ? getPriceDisplay(product) : null;
   const cardPrice = product ? (priceDisplay?.price ?? 0) + (product.card_surcharge ?? 0) : 0;
   const soldOut = product ? isSoldOut(product) : false;
-  const availableFlavors = product?.flavor_mode === "multiple" ? product.flavors.filter((item) => item.available) : [];
+  const energeticBrand = product ? energeticBrandForName(product.name) : null;
+  const availableFlavors = product?.flavor_mode === "multiple"
+    ? energeticBrand
+      ? (energyFlavors ?? []).filter((item) => item.marca === energeticBrand).map((item) => ({ name: item.sabor, available: true }))
+      : product.flavors.filter((item) => item.available)
+    : [];
 
   const maxQty = useMemo(() => {
     if (!product) return 1;
