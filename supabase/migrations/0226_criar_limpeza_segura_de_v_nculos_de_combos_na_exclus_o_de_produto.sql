@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.handle_product_delete() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$ BEGIN UPDATE public.combos SET is_active = false, updated_at = now() WHERE id IN (SELECT combo_id FROM public.combo_items WHERE product_id = OLD.id); DELETE FROM public.combo_items WHERE product_id = OLD.id; RETURN OLD; END; $$;

@@ -100,6 +100,39 @@ export function useInventory() {
     onSuccess: (saved) => queryClient.setQueryData<Product[]>(["admin-products"], (items) => items?.map((item) => item.id === saved.id ? saved : item)),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["admin-products"] }),
   });
+  const deleteProduct = useMutation({
+    mutationFn: async (id: string) => {
+      if (!supabase) throw new Error("Supabase não configurado");
+      const { data, error } = await supabase.from("products").delete().eq("id", id).select("id").single();
+      if (error) throw error;
+      return data.id;
+    },
+    onMutate: async (id) => {
+      const keys = [["admin-products"], ["public-products"], ["physical-store-products"]] as const;
+      await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })));
+      const previous = keys.map((queryKey) => queryClient.getQueryData<Product[]>(queryKey));
+      keys.forEach((queryKey) => queryClient.setQueryData<Product[]>(queryKey, (items) => items?.filter((item) => item.id !== id)));
+      return { keys, previous };
+    },
+    onError: (_error, _id, context) => {
+      context?.keys.forEach((queryKey, index) => {
+        if (context.previous[index]) queryClient.setQueryData(queryKey, context.previous[index]);
+      });
+      toast.error("Não foi possível excluir o produto. Os dados foram restaurados.");
+    },
+    onSuccess: () => {
+      toast.success("Produto excluído definitivamente.");
+      void queryClient.invalidateQueries({ queryKey: ["admin-combos"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-combos"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-catalog-offers"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-catalog-sales"] });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["physical-store-products"] });
+    },
+  });
   const searchProductPhoto = useMutation({
     mutationFn: async ({ product, category }: { product: Product; category: string }) => {
       const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>("buscar-foto-produto", {
@@ -123,5 +156,5 @@ export function useInventory() {
       void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
     },
   });
-  return { categories, products, saveProduct, updateProduct, searchProductPhoto };
+  return { categories, products, saveProduct, updateProduct, deleteProduct, searchProductPhoto };
 }

@@ -1,0 +1,1 @@
+CREATE TRIGGER products_cleanup_before_delete BEFORE DELETE ON public.products FOR EACH ROW EXECUTE FUNCTION public.handle_product_delete();
