@@ -134,7 +134,6 @@ export function useInventory() {
       void queryClient.invalidateQueries({ queryKey: ["admin-combos"] });
       void queryClient.invalidateQueries({ queryKey: ["public-combos"] });
       void queryClient.invalidateQueries({ queryKey: ["public-catalog-offers"] });
-      void queryClient.invalidateQueries({ queryKey: ["public-catalog-sales"] });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-products"] });

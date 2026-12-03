@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD CONSTRAINT products_catalog_key_unique UNIQUE (catalog_key)

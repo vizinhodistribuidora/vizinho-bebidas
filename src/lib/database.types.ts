@@ -27,7 +27,6 @@ export type Product = {
   catalog_sale_price: number | null;
   cash_price: number | null;
   catalog_composition: string | null;
-  catalog_active: boolean | null;
   image_url: string | null;
   volume_label: string | null;
   temperature_mode: TemperatureMode;

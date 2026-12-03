@@ -1,0 +1,1 @@
+ALTER TABLE public.combos_copoes DROP CONSTRAINT combos_copoes_produto_key_fkey

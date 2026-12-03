@@ -1,0 +1,1 @@
+ALTER TABLE public.combos_copoes ADD CONSTRAINT combos_copoes_produto_key_fkey FOREIGN KEY (produto_key) REFERENCES public.products(catalog_key) ON DELETE SET NULL NOT VALID

@@ -25,7 +25,7 @@ export const useActiveProducts = () => {
       const { data: categories, error: categoriesError } = await supabase.from("categories").select("id").eq("is_active", true);
       if (categoriesError) throw categoriesError;
       if (!categories?.length) return [];
-      const { data, error } = await supabase.from("products").select("id,category_id,name,description,price,promo_price,card_surcharge,catalog_key,catalog_name,catalog_category,catalog_subcategory,catalog_item_type,catalog_sale_price,cash_price,catalog_composition,catalog_active,image_url,volume_label,temperature_mode,stock_cold,stock_ambient,low_stock_alert,is_returnable,bottle_deposit_price,flavor_mode,flavors,is_active,created_at,updated_at").eq("is_active", true).in("category_id", categories.map((category) => category.id));
+      const { data, error } = await supabase.from("products").select("id,category_id,name,description,price,promo_price,card_surcharge,catalog_key,catalog_name,catalog_category,catalog_subcategory,catalog_item_type,catalog_sale_price,cash_price,catalog_composition,image_url,volume_label,temperature_mode,stock_cold,stock_ambient,low_stock_alert,is_returnable,bottle_deposit_price,flavor_mode,flavors,is_active,created_at,updated_at").eq("is_active", true).in("category_id", categories.map((category) => category.id));
       if (error) throw error;
       return (data ?? []) as unknown as Product[];
     },
