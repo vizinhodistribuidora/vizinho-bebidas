@@ -1,0 +1,1 @@
+DROP POLICY categories_public_read ON public.categories;

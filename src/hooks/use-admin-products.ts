@@ -10,7 +10,8 @@ export function useInventory() {
     queryKey: ["admin-categories"],
     enabled: Boolean(supabase),
     queryFn: async (): Promise<Category[]> => {
-      const { data, error } = await supabase!.from("categories").select("*").order("sort_order");
+      if (!supabase) throw new Error("Supabase não configurado");
+      const { data, error } = await supabase.from("categories").select("*").order("sort_order").order("name");
       if (error) throw error;
       return data;
     },
@@ -74,6 +75,8 @@ export function useInventory() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-category-product-counts"] });
       toast.success("Produto salvo.");
     },
     onError: (error) => toast.error(error.message.includes("does not exist") || error.message.includes("schema cache")
@@ -98,7 +101,10 @@ export function useInventory() {
       toast.error("Não foi possível atualizar o estoque. Os dados foram restaurados.");
     },
     onSuccess: (saved) => queryClient.setQueryData<Product[]>(["admin-products"], (items) => items?.map((item) => item.id === saved.id ? saved : item)),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["admin-products"] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-products"] });
+    },
   });
   const deleteProduct = useMutation({
     mutationFn: async (id: string) => {
@@ -121,6 +127,7 @@ export function useInventory() {
       toast.error("Não foi possível excluir o produto. Os dados foram restaurados.");
     },
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin-category-product-counts"] });
       toast.success("Produto excluído definitivamente.");
       void queryClient.invalidateQueries({ queryKey: ["admin-combos"] });
       void queryClient.invalidateQueries({ queryKey: ["public-combos"] });
@@ -154,6 +161,7 @@ export function useInventory() {
     onSuccess: (saved) => {
       queryClient.setQueryData<Product[]>(["admin-products"], (items) => items?.map((item) => item.id === saved.id ? saved : item));
       void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-products"] });
     },
   });
   return { categories, products, saveProduct, updateProduct, deleteProduct, searchProductPhoto };

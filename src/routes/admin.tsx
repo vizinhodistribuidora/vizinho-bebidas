@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Package, ClipboardList, Palette, Settings, LogOut, Sparkles, Store, ShoppingCart, ReceiptText } from "lucide-react";
+import { ArrowLeft, Package, ClipboardList, Palette, Settings, LogOut, Sparkles, Store, ShoppingCart, ReceiptText, Tags } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { AdminLogin } from "@/components/app/admin-login";
 import { InventoryList } from "@/components/app/inventory-list";
+import { CategoryManagement } from "@/components/app/category-management";
 import { AdminCombos } from "@/components/app/admin-combos";
 import { PhysicalStore } from "@/components/app/physical-store";
 import { CreditAccounts } from "@/components/app/credit-accounts";
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/admin")({
 const tabs = [
   { v: "pedidos", label: "Pedidos", icon: ClipboardList },
   { v: "estoque", label: "Estoque", icon: Package },
+  { v: "categorias", label: "Categorias", icon: Tags },
   { v: "sabores-energeticos", label: "Sabores", icon: Sparkles },
   { v: "combos", label: "Combos", icon: Sparkles },
   { v: "loja-fisica", label: "Loja Física", icon: Store },
@@ -176,6 +178,7 @@ function Admin() {
             )}
           </TabsContent>
           <TabsContent value="estoque" className="mt-4"><InventoryList /></TabsContent>
+          <TabsContent value="categorias" className="mt-4"><CategoryManagement /></TabsContent>
           <TabsContent value="sabores-energeticos" className="mt-4"><EnergeticoSaboresAdmin /></TabsContent>
           <TabsContent value="combos" className="mt-4"><AdminCombos /></TabsContent>
           <TabsContent value="loja-fisica" className="mt-4"><PhysicalStore /></TabsContent>

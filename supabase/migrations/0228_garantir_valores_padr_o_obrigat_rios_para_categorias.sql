@@ -1,0 +1,1 @@
+ALTER TABLE public.categories ALTER COLUMN sort_order SET NOT NULL, ALTER COLUMN sort_order SET DEFAULT 0, ALTER COLUMN is_active SET NOT NULL, ALTER COLUMN is_active SET DEFAULT true, ALTER COLUMN created_at SET DEFAULT now();

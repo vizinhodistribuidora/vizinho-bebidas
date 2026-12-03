@@ -30,6 +30,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
   const form = useForm<ProductFormValues, unknown, ProductFormOutput>({ resolver: zodResolver(productSchema), defaultValues: emptyForm });
   const categoryId = form.watch("category_id");
   const selectedCategory = categories.find((category) => category.id === categoryId);
+  const selectableCategories = categories.filter((category) => category.is_active || category.id === product?.category_id);
   const mode = form.watch("temperature_mode");
   const flavorMode = form.watch("flavor_mode");
   const flavors = form.watch("flavors");
@@ -45,7 +46,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
 
   useEffect(() => {
     if (!open) return;
-    const category = categories.find((item) => item.id === product?.category_id) ?? categories[0];
+    const category = categories.find((item) => item.id === product?.category_id) ?? categories.find((item) => item.is_active) ?? categories[0];
     const categoryMode = category?.temperature_mode ?? "none";
     form.reset(product ? {
       name: product.name, category_id: product.category_id, description: product.description ?? "", price: product.price,
@@ -101,7 +102,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories }: P
       <DialogHeader><DialogTitle>{product ? "Editar produto" : "Novo produto"}</DialogTitle><DialogDescription>Preencha os dados do produto e do estoque. Apenas nome, categoria e preço são obrigatórios.</DialogDescription></DialogHeader>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-xs font-semibold sm:col-span-2">Nome do produto<Input {...form.register("name")} />{form.formState.errors.name && <span className="text-accent-red">{form.formState.errors.name.message}</span>}</label>
-        <label className="space-y-1 text-xs font-semibold">Categoria<Select value={categoryId} onValueChange={chooseCategory}><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger><SelectContent>{categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent></Select>{selectedCategory && <span className="block text-muted-foreground">Modo herdado: {selectedCategory.temperature_mode}</span>}</label>
+        <label className="space-y-1 text-xs font-semibold">Categoria<Select value={categoryId} onValueChange={chooseCategory}><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger><SelectContent>{selectableCategories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}{!category.is_active ? " · Oculta" : ""}</SelectItem>)}</SelectContent></Select>{selectedCategory && <span className="block text-muted-foreground">Modo herdado: {selectedCategory.temperature_mode}</span>}</label>
         <label className="space-y-1 text-xs font-semibold">Modo térmico<Select value={mode} onValueChange={(value) => setMode(value as TemperatureMode)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="dual">Gelado e geral</SelectItem><SelectItem value="always_cold">Sempre gelado</SelectItem><SelectItem value="none">Estoque geral</SelectItem></SelectContent></Select><span className="flex items-center gap-2 pt-1 text-muted-foreground"><Switch checked={useCategoryMode} onCheckedChange={(checked) => { setUseCategoryMode(checked); if (checked) form.setValue("temperature_mode", selectedCategory?.temperature_mode ?? "none"); }} /> Herdar modo da categoria</span></label>
         <label className="space-y-1 text-xs font-semibold">Preço normal (R$)<Input type="number" min="0" step="0.01" {...form.register("price", { valueAsNumber: true })} />{form.formState.errors.price && <span className="text-accent-red">{form.formState.errors.price.message}</span>}</label>
         <label className="space-y-1 text-xs font-semibold">Preço promocional (R$) <span className="text-muted-foreground">(opcional)</span><Input type="number" min="0" step="0.01" {...form.register("promo_price")} />{form.formState.errors.promo_price && <span className="text-accent-red">{form.formState.errors.promo_price.message}</span>}</label>

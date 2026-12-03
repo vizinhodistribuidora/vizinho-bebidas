@@ -67,7 +67,7 @@ function Index() {
     );
     Object.values(refs.current).forEach((el) => el && obs.observe(el));
     return () => obs.disconnect();
-  }, []);
+  }, [categories, loading]);
 
   const resetHome = useCallback(() => {
     setQuery("");
@@ -101,7 +101,7 @@ function Index() {
     return matching;
   };
 
-  const visibleCategories = (categories ?? []).filter((category) => category.slug !== "energetico" || visibleProducts(category).length > 0);
+  const visibleCategories = categories ?? [];
   const hasResults = visibleCategories.some((category) => visibleProducts(category).length > 0);
 
   const formatBrl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -174,7 +174,7 @@ function Index() {
               </div>
               <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-5 pb-2">
                 <button type="button" onClick={() => navigate({ to: "/copao" })} className="spring-tactile flex min-w-[116px] flex-col items-center gap-2.5 rounded-[1.1rem] border border-[#1f2126]/[0.08] bg-white px-4 py-3.5 text-foreground shadow-[0_4px_14px_rgba(31,33,38,0.06)] transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[#f2b63d]"><span className="grid size-10 place-items-center rounded-full bg-[#f6f5f2] text-[#8d241d]"><GlassWater className="size-[18px]" strokeWidth={2.2} /></span><span className="whitespace-nowrap text-xs font-bold">Copão</span></button>
-                {visibleCategories.filter((category) => category.name !== "Cerveja Garrafa").map((category) => {
+                {categoriesLoading ? <Skeleton className="h-[88px] w-28 shrink-0 rounded-[1.1rem]" /> : visibleCategories.map((category) => {
                   const Icon = categoryIcons[category.name] ?? Beer;
                   const isActive = active === category.name;
                   return <button key={category.id} aria-pressed={isActive} onClick={() => navigateToSection(`categoria-${category.id}`, 88)} className={`spring-tactile flex min-w-[116px] flex-col items-center gap-2.5 rounded-[1.1rem] border px-4 py-3.5 shadow-[0_4px_14px_rgba(31,33,38,0.06)] transition-[transform,border-color,background-color] duration-200 ${isActive ? "border-[#1f2126] bg-[#1f2126] text-white" : "border-[#1f2126]/[0.08] bg-white text-foreground hover:-translate-y-0.5 hover:border-[#f2b63d]"}`}><span className={`grid size-10 place-items-center rounded-full ${isActive ? "bg-[#f2b63d] text-[#1f2126]" : "bg-[#f6f5f2] text-[#8d241d]"}`}><Icon className="size-[18px]" strokeWidth={2.2} /></span><span className="whitespace-nowrap text-xs font-bold">{category.name}</span></button>;
@@ -198,7 +198,7 @@ function Index() {
       <nav className="sticky top-0 z-20 mt-6 border-y border-border bg-card/95 shadow-card backdrop-blur-xl">
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-3 pl-14">
           <button type="button" onClick={() => navigate({ to: "/copao" })} className="spring-tactile relative shrink-0 rounded-[8px] border border-primary bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">Copão</button>
-          {visibleCategories.filter((category) => category.name !== "Cerveja Garrafa").map((c) => (
+          {visibleCategories.map((c) => (
               <button key={c.id} aria-pressed={active === c.name} onClick={() => navigateToSection(`categoria-${c.id}`, 88)} className="spring-tactile relative shrink-0 rounded-[8px] border border-border bg-background px-4 py-2 text-xs font-bold text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">{c.name}</button>
             ))}
         </div>
@@ -213,8 +213,7 @@ function Index() {
           <>
             {visibleCategories.map((c) => {
               const items = visibleProducts(c);
-              if (!items.length) return null;
-              return <section key={c.id} id={`categoria-${c.id}`} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20"><div className="mb-3 flex items-baseline justify-between"><h2 className="text-base font-extrabold text-foreground"><span key={activeSection === `categoria-${c.id}` ? `${c.id}-${pulseKey}` : c.id} className={activeSection === `categoria-${c.id}` ? "inline-block animate-section-spring-pulse" : "inline-block"}>{c.name}</span></h2><span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span></div><div key={`${c.id}-${query}`} className="grid gap-3 sm:grid-cols-2">{items.map((p) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />)}</div></section>;
+              return <section key={c.id} id={`categoria-${c.id}`} data-cat={c.name} ref={(el) => { refs.current[c.name] = el; }} className="scroll-mt-20"><div className="mb-3 flex items-baseline justify-between"><h2 className="text-base font-extrabold text-foreground"><span key={activeSection === `categoria-${c.id}` ? `${c.id}-${pulseKey}` : c.id} className={activeSection === `categoria-${c.id}` ? "inline-block animate-section-spring-pulse" : "inline-block"}>{c.name}</span></h2><span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "produto" : "produtos"}</span></div>{items.length ? <div key={`${c.id}-${query}`} className="grid gap-3 sm:grid-cols-2">{items.map((p) => <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />)}</div> : !normalizedQuery && <p className="rounded-xl bg-card px-4 py-3 text-xs text-muted-foreground">Nenhum produto disponível nesta categoria.</p>}</section>;
             })}
             {!hasResults && <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center shadow-card"><Search className="mx-auto size-6 text-muted-foreground" /><p className="mt-3 font-bold text-foreground">Nenhum item encontrado por aqui</p><p className="mt-1 text-sm text-muted-foreground">Tente buscar por outro nome ou categoria.</p>{normalizedQuery && <button type="button" onClick={() => setQuery("")} className="mt-3 inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground">Limpar busca</button>}</div>}
           </>

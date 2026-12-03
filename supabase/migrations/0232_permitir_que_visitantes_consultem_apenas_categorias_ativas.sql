@@ -1,0 +1,1 @@
+CREATE POLICY categories_public_read ON public.categories FOR SELECT TO anon USING (is_active = true);
