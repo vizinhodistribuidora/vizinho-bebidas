@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Check, Martini, Sparkles, Wine } from "lucide-react";
+import { ArrowLeft, Check, Martini, Sparkles, Wine } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/copao")({
   component: Copao,
 });
 
-const filters = ["Whisky", "Gin", "Vodka", "Copão da Casa"] as const;
+const filters = ["Todos", "Whisky", "Gin", "Vodka", "Copão da Casa"] as const;
 type Filter = (typeof filters)[number];
 type CopaoEnergy = "Red Bull" | "Monster" | "Bally";
 type CopaoIce = { mode: "filtered" } | { mode: "flavored"; flavor: string };
@@ -30,6 +30,7 @@ const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u
 const motionTransition = { ...SPRING, stiffness: 360, damping: 28 };
 
 function Copao() {
+  const navigate = useNavigate();
   const { data: offers, isLoading } = usePublicOffers();
   const { data: products } = useActiveProducts();
   const { data: categories } = useCategories();
@@ -45,7 +46,7 @@ function Copao() {
   const categoryOffers = useMemo(() => {
     const unique = new Map<string, CatalogOffer>();
     for (const item of offers ?? []) {
-      if (item.tipo_item !== "copao" || !item.ativo || item.categoria !== filter || ["whisky-red-label-750", "whisky-black-750ml", "whisky-buchanans-750", "whisky-jd-n7-750", "whisky-chivas-750"].includes(item.produto_key ?? "")) continue;
+      if (item.tipo_item !== "copao" || !item.ativo || (filter !== "Todos" && item.categoria !== filter) || ["whisky-red-label-750", "whisky-black-750ml", "whisky-buchanans-750", "whisky-jd-n7-750", "whisky-chivas-750"].includes(item.produto_key ?? "")) continue;
       unique.set(`${item.produto_key}:${item.subcategoria}`, item);
     }
     return [...unique.values()];
@@ -79,9 +80,14 @@ function Copao() {
 
   const house = filter === "Copão da Casa";
   return <main className="mx-auto min-h-screen max-w-2xl pb-32">
-    <PageHeader title="Copão" subtitle="Escolha sua bebida, energético e gelo em poucos toques." />
-    <nav aria-label="Categorias de Copão" className="sticky top-0 z-20 border-y border-border bg-card/95 px-4 py-3 backdrop-blur-xl"><div className="no-scrollbar flex gap-2 overflow-x-auto">{filters.map((item) => <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)} className="shrink-0 rounded-full border border-border bg-background px-4 py-2.5 text-xs font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">{item}</button>)}</div></nav>
-    {house ? <section className="grid gap-3 p-5 sm:grid-cols-2">{isLoading ? <p className="col-span-full py-10 text-center text-sm text-muted-foreground">Carregando copões…</p> : houseRows.map((offer) => { const description = HOUSE_COPY[offer.nome.trim().toLocaleLowerCase("pt-BR")]; return <article key={offer.id} className="flex flex-col rounded-2xl bg-card p-4 shadow-card"><div className="flex items-start gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary"><Sparkles className="size-5" /></span><div className="min-w-0 flex-1"><h2 className="font-extrabold">{offer.nome}</h2><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p></div></div><div className="mt-auto flex items-center justify-between gap-3 pt-4"><span className="text-xl font-black tabular-nums">{brl(Number(offer.preco_venda))}</span><Button type="button" disabled={!offer.combo_id} onClick={() => addHouse(offer)} className="rounded-xl"><span className="mr-1">+</span>Adicionar</Button></div></article>; })}</section> : <>
+    <PageHeader title="Copão" subtitle="Escolha sua bebida, energético e gelo em poucos toques.">
+      <motion.button type="button" onClick={() => navigate({ to: "/" })} whileTap={reduceMotion ? undefined : { scale: 0.96 }} transition={reduceMotion ? { duration: 0 } : motionTransition} aria-label="Voltar para a tela de categorias" className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <ArrowLeft className="size-4" aria-hidden="true" /> Voltar
+      </motion.button>
+    </PageHeader>
+    <nav aria-label="Categorias de Copão" className="sticky top-0 z-20 border-y border-border bg-card/95 px-4 py-3 backdrop-blur-xl"><div className="no-scrollbar flex gap-2 overflow-x-auto">{filters.map((item) => <motion.button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)} whileTap={reduceMotion ? undefined : { scale: 0.96 }} transition={reduceMotion ? { duration: 0 } : motionTransition} className="shrink-0 rounded-full border border-border bg-background px-4 py-2.5 text-xs font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">{item}</motion.button>)}</div></nav>
+    {(house || filter === "Todos") && <section className="grid gap-3 p-5 sm:grid-cols-2">{isLoading ? <p className="col-span-full py-10 text-center text-sm text-muted-foreground">Carregando copões…</p> : houseRows.map((offer) => { const description = HOUSE_COPY[offer.nome.trim().toLocaleLowerCase("pt-BR")]; return <article key={offer.id} className="flex flex-col rounded-2xl bg-card p-4 shadow-card"><div className="flex items-start gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary"><Sparkles className="size-5" /></span><div className="min-w-0 flex-1"><h2 className="font-extrabold">{offer.nome}</h2><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p></div></div><div className="mt-auto flex items-center justify-between gap-3 pt-4"><span className="text-xl font-black tabular-nums">{brl(Number(offer.preco_venda))}</span><Button type="button" disabled={!offer.combo_id} onClick={() => addHouse(offer)} className="rounded-xl"><span className="mr-1">+</span>Adicionar</Button></div></article>; })}</section>}
+    {!house && <>
       <div className="mx-5 mt-4 flex gap-2 rounded-xl bg-primary/10 p-3 text-xs"><Sparkles className="size-4 shrink-0 text-primary" /><p><strong>Red Bull 250 ml e Monster 473 ml têm o mesmo preço.</strong> A dose de Bally (~200 ml) é mais em conta e nunca inclui a garrafa de 2L.</p></div>
       <section className="grid gap-3 p-5 sm:grid-cols-2">
         {isLoading ? <p className="col-span-full py-10 text-center text-sm text-muted-foreground">Carregando copões…</p> : rows.map((offer) => {
