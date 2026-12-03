@@ -1,0 +1,1 @@
+drop trigger if exists produtos_create_public_product on public.produtos

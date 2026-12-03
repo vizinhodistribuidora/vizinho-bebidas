@@ -1,0 +1,1 @@
+alter table public.produtos_archive_20261203 enable row level security

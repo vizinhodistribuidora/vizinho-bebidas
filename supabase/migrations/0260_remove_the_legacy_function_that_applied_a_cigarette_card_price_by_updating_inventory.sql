@@ -1,0 +1,1 @@
+drop function if exists public.validar_preco_cartao_cigarros()

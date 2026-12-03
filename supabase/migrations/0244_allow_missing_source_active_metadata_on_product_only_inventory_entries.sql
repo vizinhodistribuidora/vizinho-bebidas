@@ -1,0 +1,1 @@
+alter table public.products alter column catalog_active drop not null

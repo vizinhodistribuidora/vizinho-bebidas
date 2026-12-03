@@ -1,0 +1,1 @@
+grant select, insert, update, delete on table public.produtos_archive_20261203 to service_role

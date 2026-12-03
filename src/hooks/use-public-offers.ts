@@ -16,20 +16,6 @@ export type CatalogOffer = {
   ordem: number;
 };
 
-export type CatalogSale = {
-  id: string;
-  catalog_key: string;
-  product_id: string | null;
-  nome: string;
-  categoria: string;
-  subcategoria: string | null;
-  tipo_item: "avulso" | "combo" | "copao" | "drink_pronto";
-  preco_venda: number | null;
-  preco_dinheiro: number | null;
-  acrescimo_cartao: number;
-  composicao_texto: string | null;
-  ativo: boolean;
-};
 
 export function usePublicOffers() {
   return useQuery({
@@ -43,23 +29,6 @@ export function usePublicOffers() {
         .order("ordem");
       if (error) throw error;
       return (data ?? []) as CatalogOffer[];
-    },
-    staleTime: 60 * 1000,
-  });
-}
-
-export function usePublicCatalogSales() {
-  return useQuery({
-    queryKey: ["public-catalog-sales"],
-    queryFn: async (): Promise<CatalogSale[]> => {
-      if (!supabase) throw new Error("Supabase não configurado");
-      const { data, error } = await supabase
-        .from("catalogo_publico")
-        .select("id,catalog_key,product_id,nome,categoria,subcategoria,tipo_item,preco_venda,preco_dinheiro,acrescimo_cartao,composicao_texto,ativo")
-        .eq("ativo", true)
-        .order("categoria");
-      if (error) throw error;
-      return (data ?? []) as CatalogSale[];
     },
     staleTime: 60 * 1000,
   });

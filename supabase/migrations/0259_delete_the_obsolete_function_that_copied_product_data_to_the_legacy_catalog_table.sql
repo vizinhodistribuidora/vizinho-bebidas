@@ -1,0 +1,1 @@
+drop function if exists public.publicar_catalogo_produtos()

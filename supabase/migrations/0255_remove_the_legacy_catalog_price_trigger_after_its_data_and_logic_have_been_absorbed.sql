@@ -1,0 +1,1 @@
+drop trigger if exists produtos_card_price on public.produtos

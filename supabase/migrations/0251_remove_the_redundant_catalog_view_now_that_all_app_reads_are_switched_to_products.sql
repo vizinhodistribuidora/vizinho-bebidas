@@ -1,0 +1,1 @@
+drop view public.catalogo_publico

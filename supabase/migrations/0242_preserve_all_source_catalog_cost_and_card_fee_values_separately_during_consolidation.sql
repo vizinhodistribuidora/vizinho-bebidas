@@ -1,0 +1,1 @@
+alter table public.products add column if not exists catalog_cost_jf numeric(10,2), add column if not exists catalog_cost_rj numeric(10,2), add column if not exists catalog_card_surcharge numeric(10,2) not null default 0

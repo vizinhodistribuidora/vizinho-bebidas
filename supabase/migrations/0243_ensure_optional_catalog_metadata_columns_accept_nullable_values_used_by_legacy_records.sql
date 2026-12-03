@@ -1,0 +1,1 @@
+alter table public.products alter column catalog_category type text, alter column catalog_name type text

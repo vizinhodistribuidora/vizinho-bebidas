@@ -1,0 +1,1 @@
+revoke all privileges on table public.produtos_archive_20261203 from anon, authenticated

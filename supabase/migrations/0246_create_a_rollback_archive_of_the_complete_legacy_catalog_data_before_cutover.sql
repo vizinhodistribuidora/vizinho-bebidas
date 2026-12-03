@@ -1,0 +1,1 @@
+create table public.produtos_archive_20261203 (like public.produtos including all)

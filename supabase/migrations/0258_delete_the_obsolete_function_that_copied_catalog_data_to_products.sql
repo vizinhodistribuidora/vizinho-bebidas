@@ -1,0 +1,1 @@
+drop function if exists public.aplicar_catalogo_em_products()

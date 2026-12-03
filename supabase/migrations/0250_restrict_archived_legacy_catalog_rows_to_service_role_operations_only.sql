@@ -1,0 +1,1 @@
+create policy produtos_archive_service_only on public.produtos_archive_20261203 for all to service_role using (true) with check (true)

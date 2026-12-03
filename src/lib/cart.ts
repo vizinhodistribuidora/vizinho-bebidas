@@ -34,14 +34,14 @@ export function itemLimit(item: CartItem, items: CartItem[], products: Product[]
   return Math.max(0, limit);
 }
 
-export function checkoutItemPrice(item: CartItem, products: Product[], payment: "pix" | "card" | "cash", catalogSurcharges?: Map<string, number>) {
+export function checkoutItemPrice(item: CartItem, products: Product[], payment: "pix" | "card" | "cash") {
   if (payment !== "card" || item.combo_group) return item.price;
-  const surcharge = catalogSurcharges?.get(item.id) ?? products.find((product) => product.id === item.id)?.card_surcharge ?? 0;
+  const surcharge = products.find((product) => product.id === item.id)?.card_surcharge ?? 0;
   return item.price + surcharge;
 }
 
-export function checkoutItemsSubtotal(items: CartItem[], products: Product[], payment: "pix" | "card" | "cash", catalogSurcharges?: Map<string, number>) {
-  return items.reduce((sum, item) => sum + checkoutItemPrice(item, products, payment, catalogSurcharges) * item.quantity, 0);
+export function checkoutItemsSubtotal(items: CartItem[], products: Product[], payment: "pix" | "card" | "cash") {
+  return items.reduce((sum, item) => sum + checkoutItemPrice(item, products, payment) * item.quantity, 0);
 }
 
 export function itemDetails(item: CartItem) {

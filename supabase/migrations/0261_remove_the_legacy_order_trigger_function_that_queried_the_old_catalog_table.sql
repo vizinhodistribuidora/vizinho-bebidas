@@ -1,0 +1,1 @@
+drop function if exists public.aplicar_preco_cartao_no_checkout()

@@ -77,6 +77,7 @@ export function useInventory() {
       void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       void queryClient.invalidateQueries({ queryKey: ["public-products"] });
       void queryClient.invalidateQueries({ queryKey: ["admin-category-product-counts"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-catalog-offers"] });
       toast.success("Produto salvo.");
     },
     onError: (error) => toast.error(error.message.includes("does not exist") || error.message.includes("schema cache")
@@ -104,6 +105,7 @@ export function useInventory() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       void queryClient.invalidateQueries({ queryKey: ["public-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-catalog-offers"] });
     },
   });
   const deleteProduct = useMutation({
@@ -162,6 +164,7 @@ export function useInventory() {
       queryClient.setQueryData<Product[]>(["admin-products"], (items) => items?.map((item) => item.id === saved.id ? saved : item));
       void queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       void queryClient.invalidateQueries({ queryKey: ["public-products"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-catalog-offers"] });
     },
   });
   return { categories, products, saveProduct, updateProduct, deleteProduct, searchProductPhoto };

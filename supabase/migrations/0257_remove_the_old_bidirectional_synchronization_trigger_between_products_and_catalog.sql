@@ -1,0 +1,1 @@
+drop trigger if exists produtos_sync_product on public.produtos

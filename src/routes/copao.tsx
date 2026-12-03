@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { useCart } from "@/components/app/cart-context";
 import { useActiveProducts, useCategories } from "@/hooks/use-public-products";
-import { usePublicCatalogSales, usePublicOffers, type CatalogOffer } from "@/hooks/use-public-offers";
+import { usePublicOffers, type CatalogOffer } from "@/hooks/use-public-offers";
 import { brl } from "@/lib/format";
 import { SPRING } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,6 @@ function Copao() {
   const navigate = useNavigate();
   const router = useRouter();
   const { data: offers, isLoading } = usePublicOffers();
-  const { data: catalogSales } = usePublicCatalogSales();
   const { data: products } = useActiveProducts();
   const { data: categories } = useCategories();
   const { data: activeEnergyFlavors } = useEnergeticoSabores();
@@ -53,13 +52,12 @@ function Copao() {
     const unique = new Map<string, CatalogOffer>();
     for (const item of offers ?? []) {
       if (item.tipo_item !== "copao" || !item.ativo || (filter !== "Todos" && item.categoria !== filter)) continue;
-      const base = (products ?? []).find((product) => (catalogSales ?? []).some((sale) => sale.catalog_key === item.produto_key && sale.product_id === product.id));
-      const saleName = (catalogSales ?? []).find((sale) => sale.catalog_key === item.produto_key)?.nome ?? "";
-      if (base?.volume_label?.toLowerCase().includes("750") || item.produto_key?.toLowerCase().includes("750") || item.nome.toLowerCase().includes("750") || saleName.toLowerCase().includes("750")) continue;
+      const base = (products ?? []).find((product) => product.catalog_key === item.produto_key);
+      if (base?.volume_label?.toLowerCase().includes("750") || item.produto_key?.toLowerCase().includes("750") || item.nome.toLowerCase().includes("750") || base?.name.toLowerCase().includes("750")) continue;
       unique.set(`${item.produto_key}:${item.subcategoria}`, item);
     }
     return [...unique.values()];
-  }, [offers, filter, products, catalogSales]);
+  }, [offers, filter, products]);
   const rows = useMemo(() => categoryOffers.filter((item) => item.subcategoria === "Red Bull / Monster"), [categoryOffers]);
   const houseRows = useMemo(() => (offers ?? []).filter((offer) => offer.tipo_item === "drink_pronto" && offer.categoria === "Copão da Casa" && HOUSE_COPY[offer.nome.trim().toLocaleLowerCase("pt-BR")]), [offers]);
 

@@ -11,7 +11,6 @@ import { useCustomer, addressText, emptyAddress, type SavedAddress } from "@/com
 import { AddressEditor } from "@/components/app/address-editor";
 import { useStoreSettings } from "@/hooks/use-store-settings";
 import { useActiveProducts } from "@/hooks/use-public-products";
-import { usePublicCatalogSales } from "@/hooks/use-public-offers";
 import { supabase } from "@/lib/supabase";
 import { brl } from "@/lib/format";
 import { cartSummary, checkoutItemsSubtotal } from "@/lib/cart";
@@ -63,10 +62,8 @@ function CheckoutForm() {
   const busy = useRef(false);
   const selectedAddress = addresses.find((a) => a.id === selectedId) ?? null;
   const productsQuery = useActiveProducts();
-  const catalogSalesQuery = usePublicCatalogSales();
   const products = productsQuery.data ?? [];
-  const catalogSurcharges = new Map((catalogSalesQuery.data ?? []).filter((sale) => sale.product_id).map((sale) => [sale.product_id!, sale.acrescimo_cartao]));
-  const productSubtotal = checkoutItemsSubtotal(items, products, values.payment, catalogSurcharges);
+  const productSubtotal = checkoutItemsSubtotal(items, products, values.payment);
   const quote = settings ? deliveryQuote(settings, selectedAddress, productSubtotal) : { fee: 0, available: false, message: "" };
 
   useEffect(() => {
@@ -97,8 +94,8 @@ function CheckoutForm() {
     mutationFn: async (submitted: Values) => {
       if (!supabase || !settings) throw new Error("Serviço indisponível.");
       if (!items.length) throw new Error("Sua sacola está vazia.");
-      if (productsQuery.isLoading || productsQuery.isError || catalogSalesQuery.isLoading || catalogSalesQuery.isError) throw new Error("Não foi possível confirmar os valores dos produtos. Tente novamente.");
-      const submittedProductSubtotal = checkoutItemsSubtotal(items, products, submitted.payment, catalogSurcharges);
+      if (productsQuery.isLoading || productsQuery.isError) throw new Error("Não foi possível confirmar os valores dos produtos. Tente novamente.");
+      const submittedProductSubtotal = checkoutItemsSubtotal(items, products, submitted.payment);
       if (editing) throw new Error("Salve ou cancele a edição do endereço antes de finalizar.");
       if (!open) throw new Error(settings.closed_message || "Loja fechada no momento.");
       if (!availablePayments.includes(submitted.payment)) throw new Error("Escolha uma forma de pagamento habilitada.");
@@ -126,7 +123,7 @@ function CheckoutForm() {
         p_delivery_method: submitted.delivery, p_payment_method: submitted.payment,
         p_cash_change_for: change,
         p_note: [submitted.note.trim(), ...items.filter((item) => item.offer_choice).map((item) => `${item.name}: ${item.offer_choice}`)].filter(Boolean).join(" | ").slice(0, 500) || null,
-        p_items: items.map((item) => ({ product_id: item.id, quantity: item.quantity, unit_price: item.price + (submitted.payment === "card" && !item.combo_group ? (catalogSurcharges.get(item.id) ?? products.find((product) => product.id === item.id)?.card_surcharge ?? 0) : 0), temperature: item.temperature, has_bottle: item.has_bottle, flavor: item.flavor ?? null, combo_group: item.combo_group ?? null, combo_role: item.combo_role ?? null })),
+        p_items: items.map((item) => ({ product_id: item.id, quantity: item.quantity, unit_price: item.price + (submitted.payment === "card" && !item.combo_group ? products.find((product) => product.id === item.id)?.card_surcharge ?? 0 : 0), temperature: item.temperature, has_bottle: item.has_bottle, flavor: item.flavor ?? null, combo_group: item.combo_group ?? null, combo_role: item.combo_role ?? null })),
       };
       const fingerprint = JSON.stringify(payload);
       if (request.current?.fingerprint !== fingerprint) {
@@ -152,7 +149,7 @@ function CheckoutForm() {
   const submit = form.handleSubmit(async (submitted) => {
     if (busy.current) return;
     busy.current = true;
-    const pendingSubtotal = checkoutItemsSubtotal(items, products, submitted.payment, catalogSurcharges);
+    const pendingSubtotal = checkoutItemsSubtotal(items, products, submitted.payment);
     if (pendingSubtotal < 20) {
       toast.error(`O pedido mínimo é de R$ 20,00 em produtos (sem contar a taxa de entrega). Faltam ${brl(20 - pendingSubtotal)} para atingir o mínimo.`);
       busy.current = false;

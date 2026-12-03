@@ -1,0 +1,1 @@
+create unique index if not exists products_catalog_key_key on public.products(catalog_key) where catalog_key is not null
