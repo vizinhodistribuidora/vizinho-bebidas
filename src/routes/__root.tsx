@@ -82,5 +82,6 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdmin = pathname.startsWith("/admin");
-  return <QueryClientProvider client={queryClient}><CustomerProvider><FavoritesProvider><CartProvider><FlyToBagProvider><SideNav /><Outlet />{!isAdmin && pathname !== "/checkout" && <CartBar />}{!isAdmin && <CartModal />}<Toaster /></FlyToBagProvider></CartProvider></FavoritesProvider></CustomerProvider></QueryClientProvider>;
+  const isComboBuilder = pathname === "/montar-combo";
+  return <QueryClientProvider client={queryClient}><CustomerProvider><FavoritesProvider><CartProvider><FlyToBagProvider><SideNav /><Outlet />{!isAdmin && pathname !== "/checkout" && !isComboBuilder && <CartBar />}{!isAdmin && <CartModal />}<Toaster /></FlyToBagProvider></CartProvider></FavoritesProvider></CustomerProvider></QueryClientProvider>;
 }
